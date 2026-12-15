@@ -29,6 +29,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     btn_confirm_close: 'Close {n} {files}',
     result_title: 'Close operation complete',
     stat_closed: 'closed', stat_failed: 'failed', stat_skipped: 'skipped',
+    btn_export: 'Export CSV',
+    export_ok: 'Exported {n} rows to:\n{path}',
+    export_none: 'Nothing to export',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -59,6 +62,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     btn_confirm_close: 'Закрыть {n} {files}',
     result_title: 'Операция закрытия завершена',
     stat_closed: 'закрыто', stat_failed: 'ошибок', stat_skipped: 'пропущено',
+    btn_export: 'Экспорт CSV',
+    export_ok: 'Экспортировано {n} строк в:\n{path}',
+    export_none: 'Нечего экспортировать',
   }
 }
 

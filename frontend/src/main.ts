@@ -1,6 +1,7 @@
 import './style.css'
-import { ListFiles, CloseFiles, GetVersion } from '../wailsjs/go/main/App'
+import { ListFiles, CloseFiles, GetVersion, ExportCSV } from '../wailsjs/go/main/App'
 import { t, getLang, setLang } from './i18n'
+
 
 interface FileRow {
   id: number
@@ -61,6 +62,7 @@ const appVersion = document.querySelector<HTMLSpanElement>('#appVersion')!
 const themeToggle = document.querySelector<HTMLButtonElement>('#themeToggle')!
 const langToggle = document.querySelector<HTMLButtonElement>('#langToggle')!
 let lastUpdated: string | null = null
+const exportBtn = document.querySelector<HTMLButtonElement>('#exportBtn')!
 
 // Load files
 async function loadFiles() {
@@ -152,8 +154,8 @@ function showConfirmModal(files: FileRow[], userCount: number, totalLocks: numbe
       </div>`
     document.body.appendChild(overlay)
     const reasonInput = overlay.querySelector<HTMLInputElement>('#closeReason')!
-overlay.querySelector<HTMLButtonElement>('#cancelClose')!.onclick = () => { overlay.remove(); resolve(null) }
-overlay.querySelector<HTMLButtonElement>('#confirmClose')!.onclick = () => { overlay.remove(); resolve(reasonInput.value.trim()) }
+    overlay.querySelector<HTMLButtonElement>('#cancelClose')!.onclick = () => { overlay.remove(); resolve(null) }
+    overlay.querySelector<HTMLButtonElement>('#confirmClose')!.onclick = () => { overlay.remove(); resolve(reasonInput.value.trim()) }
     overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); resolve(null) } })
     reasonInput.focus()
   })
@@ -435,6 +437,22 @@ lockedToggle.addEventListener('change', e => {
 
 closeBtn.addEventListener('click', closeSelected)
 
+exportBtn.addEventListener('click', async () => {
+  const rows = getFilteredFiles()
+  if (rows.length === 0) {
+    alert(t('export_none'))
+    return
+  }
+  try {
+    const path = await ExportCSV(rows)
+    if (path) {
+      alert(t('export_ok', { n: rows.length, path }))
+    }
+  } catch (err) {
+    alert(`Error: ${err}`)
+  }
+})
+
 document.addEventListener('click', e => {
   const scopeCheck = (e.target as HTMLElement).closest('input[data-scope]') as HTMLInputElement | null
   if (scopeCheck) {
@@ -489,12 +507,12 @@ GetVersion().then(v => {
 type Theme = 'dark' | 'light'
 
 const THEME_ICONS: Record<Theme, string> = {
-  dark:  '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  dark: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
   light: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
 }
 
 const THEME_LABEL: Record<Theme, string> = {
-  dark:  'Theme: Dark',
+  dark: 'Theme: Dark',
   light: 'Theme: Light'
 }
 
@@ -531,6 +549,7 @@ function applyLang() {
   })
   langToggle.textContent = l.toUpperCase()
   langToggle.title = t('btn_lang')
+  exportBtn.title = t('btn_export')
   renderScopeChips()
   renderGrid()
   statusUpdated.textContent = lastUpdated ? t('status_updated', { time: lastUpdated }) : t('status_never')

@@ -2,10 +2,17 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
 
 	"smblens/internal/netapi"
 	"smblens/internal/smb"
 	"smblens/internal/version"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
@@ -132,4 +139,43 @@ func (a *App) CloseFiles(server string, keys []FileKeyJSON) (CloseReport, error)
 // GetVersion returns the current application version.
 func (a *App) GetVersion() string {
 	return version.Version
+}
+
+// ExportCSV shows a save dialog and writes the given rows as UTF-8 CSV (with BOM for Excel).
+// Returns the saved path, or "" if the user cancelled.
+func (a *App) ExportCSV(rows []FileRow) (string, error) {
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "Export CSV",
+		DefaultFilename: fmt.Sprintf("smblens_%s.csv", time.Now().Format("2006-01-02_15-04")),
+		Filters:         []runtime.FileFilter{{DisplayName: "CSV files", Pattern: "*.csv"}},
+	})
+	if err != nil {
+		return "", err
+	}
+	if path == "" {
+		return "", nil // cancelled
+	}
+
+	var b strings.Builder
+	b.WriteString("\xEF\xBB\xBF") // UTF-8 BOM for Excel
+	b.WriteString(csvJoin([]string{"Path", "User", "Client", "Mode", "Locks", "ID"}))
+	for _, r := range rows {
+		b.WriteString(csvJoin([]string{r.Path, r.User, r.Client, r.Mode, strconv.Itoa(r.Locks), strconv.FormatUint(uint64(r.ID), 10)}))
+	}
+	if err := os.WriteFile(path, []byte(b.String()), 0644); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
+// csvJoin builds one RFC-4180 CSV line.
+func csvJoin(fields []string) string {
+	out := make([]string, len(fields))
+	for i, f := range fields {
+		if strings.ContainsAny(f, ",\"\n\r") {
+			f = `"` + strings.ReplaceAll(f, `"`, `""`) + `"`
+		}
+		out[i] = f
+	}
+	return strings.Join(out, ",") + "\r\n"
 }
