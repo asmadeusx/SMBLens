@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMBLens — view and close SMB open files</title>
+  <meta name="description" content="Lightweight desktop tool for Windows admins: view and close open files on SMB servers. A modern replacement for the MMC 'Open Files' snap-in.">
+
+  <link rel="alternate" hreflang="ru" href="index.html">
+  <link rel="alternate" hreflang="en" href="./">
+  <link rel="alternate" hreflang="x-default" href="index.html">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SMBLens">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="SMBLens — SMB open files under control">
+  <meta property="og:description" content="View and close open files on SMB servers. Safely, with revalidation.">
+  <meta property="og:image" content="https://asmadeusx.github.io/SMBLens/img/hero_dark.png">
+  <meta property="og:url" content="https://asmadeusx.github.io/SMBLens/en.html">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <img src="img/favicon.svg" alt="" class="brand-ico">
+        <span>SMBLens</span>
+      </a>
+      <nav class="nav">
+        <a href="#features">Features</a>
+        <a href="#safe-close">Safety</a>
+        <a href="#install">Install</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+      <div class="header-actions">
+        <div class="lang-switch">
+          <a class="lang" href="index.html">RU</a>
+          <span class="lang active">EN</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle theme"></button>
+        <a class="btn btn-ghost" href="https://github.com/asmadeusx/SMBLens" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-text reveal">
+          <span class="badge-hero">Portable · single exe</span>
+          <h1>SMB open files — <span class="grad">under control</span></h1>
+          <p class="lead">A lightweight tool for Windows admins. View and close open files on SMB servers — a modern replacement for the MMC "Open Files" snap-in (<code>fsmgmt.msc</code>).</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest/download/SMBLens.exe">Download SMBLens.exe</a>
+            <a class="btn btn-ghost" href="https://github.com/asmadeusx/SMBLens" target="_blank" rel="noopener">Source</a>
+          </div>
+        </div>
+        <div class="hero-img reveal">
+          <img src="img/hero_dark.png" alt="SMBLens main screen: thousands of open files on server fpr-host" loading="eager">
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container split">
+        <div class="reveal">
+          <h2>Sound familiar?</h2>
+          <ul class="list-bad">
+            <li>The MMC snap-in takes minutes and lags on large lists</li>
+            <li>No search across thousands of rows</li>
+            <li>Closing "blind" — the file may have already released</li>
+            <li>No stats: who holds how many locks</li>
+          </ul>
+        </div>
+        <div class="reveal">
+          <h2>With SMBLens</h2>
+          <ul class="list-good">
+            <li>Instant list and timed auto-refresh</li>
+            <li>Search with highlighting across chosen columns</li>
+            <li>Revalidation before close — stale entries skipped</li>
+            <li>Files / users / locks counters in one click</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="features">
+      <div class="container">
+        <h2 class="section-title reveal">Features</h2>
+        <div class="grid">
+          <article class="card reveal"><h3>Live list</h3><p>Path, user, client type, mode and lock count — refreshed on a 5/10/30&nbsp;s timer.</p></article>
+          <article class="card reveal"><h3>Safe close</h3><p>Each close re-checks against a fresh snapshot. Gone or changed files are skipped.</p></article>
+          <article class="card reveal"><h3>Search &amp; filters</h3><p>Multiple space-separated terms, configurable search columns, "locked only" mode.</p></article>
+          <article class="card reveal"><h3>Bulk close</h3><p>Select several files, confirm with stats and an optional reason for audit.</p></article>
+          <article class="card reveal"><h3>Custom columns</h3><p>Drag borders, double-click to reset, widths persist across sessions.</p></article>
+          <article class="card reveal"><h3>Themes &amp; language</h3><p>Light / dark, RU / EN with correct pluralization. Choices are remembered.</p></article>
+          <article class="card reveal"><h3>CSV export</h3><p>Current filtered view as UTF-8 with BOM — opens in Excel without fuss.</p></article>
+          <article class="card reveal"><h3>Shortcuts</h3><p>F5, Ctrl+F, Delete, Ctrl+A, Esc, ? — all within reach.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="safe-close">
+      <div class="container split">
+        <div class="reveal">
+          <h2>Close without surprises</h2>
+          <p>Every close passes revalidation: the tool re-enumerates and matches the key (ID + path + user). If the file already released or changed, it's marked skipped and left untouched.</p>
+          <p>The confirmation shows counters: files, users and locks affected. The "Reason" field is reserved for the upcoming operations journal.</p>
+        </div>
+        <div class="reveal shots">
+          <img src="img/modal_confirm.png" alt="Close confirmation modal with counters and lock warning">
+          <img src="img/modal_result.png" alt="Result modal: closed, failed, skipped, per-item list">
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="container split">
+        <div class="reveal shots">
+          <img src="img/search_highlight.png" alt="Search SALES V2 with match highlighting and scope chips">
+        </div>
+        <div class="reveal">
+          <h2>Find what you need instantly</h2>
+          <p>Type several words separated by spaces — rows containing all of them are matched. Search scope is configurable: path, user, client, mode, locks.</p>
+          <p>Matches are highlighted right in the cells. The "locked only" filter keeps active holds.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container split">
+        <div class="reveal">
+          <h2>Dark and light</h2>
+          <p>Dark by default. Light toggles with one button and is fully tuned too: badge, field and modal contrast verified.</p>
+          <p>The UI is localized to Russian and English. Language and theme are saved locally and survive restarts.</p>
+        </div>
+        <div class="reveal shots">
+          <img src="img/hero_light.png" alt="The same screen in light theme">
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="hotkeys">
+      <div class="container">
+        <h2 class="section-title reveal">Keyboard shortcuts</h2>
+        <div class="hotkeys-wrap reveal">
+          <table class="hotkeys">
+            <tbody>
+              <tr><td><kbd>F5</kbd></td><td>Refresh list</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Focus search</td></tr>
+              <tr><td><kbd>Delete</kbd></td><td>Close selected</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all visible</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td>Close dialog / clear search</td></tr>
+              <tr><td><kbd>?</kbd></td><td>Show help</td></tr>
+            </tbody>
+          </table>
+          <img src="img/hotkeys_help.png" alt="Keyboard shortcuts help modal">
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="container narrow">
+        <h2 class="section-title reveal">Install</h2>
+        <ol class="steps">
+          <li class="reveal"><span class="step-n">1</span><div><h3>Download the exe</h3><p>Latest release from GitHub — one file, no installation.</p></div></li>
+          <li class="reveal"><span class="step-n">2</span><div><h3>Run as administrator</h3><p>Right-click → "Run as administrator". Without elevation the API won't return the list.</p></div></li>
+          <li class="reveal"><span class="step-n">3</span><div><h3>Point to the server</h3><p>Enter the DNS name or IP and hit "Refresh". Admin rights on the target server are required.</p></div></li>
+        </ol>
+        <div class="reveal center">
+          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest/download/SMBLens.exe">Download SMBLens.exe</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="roadmap">
+      <div class="container">
+        <h2 class="section-title reveal">Roadmap</h2>
+        <div class="split">
+          <div class="reveal">
+            <h3 class="ver">v0.2</h3>
+            <ul class="list-plain">
+              <li>Operations journal with reason</li>
+              <li>Client type detection (Windows / Linux / macOS)</li>
+              <li>Local path to UNC mapping</li>
+              <li>Saved filter views</li>
+            </ul>
+          </div>
+          <div class="reveal">
+            <h3 class="ver">v0.3</h3>
+            <ul class="list-plain">
+              <li>Connect to multiple servers at once</li>
+              <li>File open / close notifications</li>
+              <li>REST API mode for automation</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 asmadeusx · MIT</span>
+      <div class="footer-links">
+        <a href="https://github.com/asmadeusx/SMBLens#readme" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/asmadeusx/SMBLens/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/asmadeusx/SMBLens" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
