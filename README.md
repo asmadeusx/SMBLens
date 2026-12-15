@@ -1,104 +1,102 @@
 # SMBLens
 
-**SMB open files viewer and closer for Windows administrators.**
+[English version](README_EN.md)
 
-A lightweight desktop tool to view and close open files on SMB file servers — a modern replacement for the classic "Open Files" MMC snap-in (`fsmgmt.msc`).
+**Просмотрщик и закрыватель открытых файлов SMB для Windows-администраторов.**
+
+Лёгкий десктопный инструмент для просмотра и закрытия открытых файлов на SMB-файловых серверах — современная замена классической оснастке MMC "Открытые файлы" (`fsmgmt.msc`).
 
 ![SMBLens screenshot](https://raw.githubusercontent.com/asmadeusx/SMBLens/main/docs/screenshot.png)
 
-## Features
+## Возможности
 
-- **Real-time file list** — view all open files on a remote SMB server with path, user, client type, open mode, and lock count
-- **Safe close with revalidation** — files are rechecked against a fresh snapshot before closing; gone/stale entries are skipped automatically
-- **Search and filters** — multi-token search across columns (path, user, client, mode, locks), "locked only" filter, column scope selector
-- **Bulk close** — select multiple files, confirm with stats (files/users/locks), optional reason field for audit
-- **Auto-refresh** — configurable interval (5/10/30s) to keep the list live
-- **Resizable columns** — drag column borders to adjust width; double-click to reset; widths persist across sessions
-- **Light/dark theme** — toggle between themes; preference saved locally
-- **RU/EN localization** — full Russian and English UI with correct pluralization
-- **CSV export** — export filtered view with UTF-8 BOM (Excel-compatible)
-- **Keyboard shortcuts** — F5, Ctrl+F, Delete, Ctrl+A, Esc, ?
-- **Portable** — single exe, no installation required
+- **Список файлов в реальном времени** — просмотр всех открытых файлов на удалённом SMB-сервере с путём, пользователем, типом клиента, режимом открытия и количеством блокировок
+- **Безопасное закрытие с ревалидацией** — файлы перепроверяются по свежему снимку перед закрытием; исчезнувшие/устаревшие записи пропускаются автоматически
+- **Поиск и фильтры** — многословный поиск по столбцам (путь, пользователь, клиент, режим, блокировки), фильтр "только с блокировками", выбор области поиска
+- **Массовое закрытие** — выбор нескольких файлов, подтверждение со статистикой (файлы/пользователи/блокировки), поле причины для аудита
+- **Автообновление** — настраиваемый интервал (5/10/30с) для поддержания актуальности списка
+- **Изменяемая ширина столбцов** — перетаскивание границ столбцов; двойной клик для сброса; ширина сохраняется между сессиями
+- **Светлая/тёмная тема** — переключение между темами; предпочтение сохраняется локально
+- **RU/EN локализация** — полный русский и английский интерфейс с корректной плюрализацией
+- **Экспорт CSV** — экспорт отфильтрованного представления с UTF-8 BOM (совместим с Excel)
+- **Горячие клавиши** — F5, Ctrl+F, Delete, Ctrl+A, Esc, ?
+- **Портативность** — один exe-файл, установка не требуется
 
-## Requirements
+## Требования
 
 - **Windows 10/11** (amd64)
-- **Administrator privileges** — the tool requires elevation to call `NetFileEnum`/`NetFileClose` on remote servers
-- **Network access** to the target SMB server (ports 445/TCP, 135/TCP for RPC)
-- **Administrative rights on the target server** — the account running SMBLens must be a local admin on the file server
+- **Права администратора** — инструмент требует повышения привилегий для вызова `NetFileEnum`/`NetFileClose` на удалённых серверах
+- **Сетевой доступ** к целевому SMB-серверу (порты 445/TCP, 135/TCP для RPC)
+- **Права администратора на целевом сервере** — учётная запись, запускающая SMBLens, должна быть локальным администратором на файловом сервере
 
-## Installation
+## Установка
 
-### From GitHub Release
+### Из GitHub Release
 
-1. Go to [Releases](https://github.com/asmadeusx/SMBLens/releases)
-2. Download `SMBLens.exe` from the latest release
-3. Run as Administrator (right-click → "Run as administrator")
+1. Перейдите в [Releases](https://github.com/asmadeusx/SMBLens/releases)
+2. Скачайте `SMBLens.exe` из последнего релиза
+3. Запустите от имени администратора (правый клик → "Запуск от имени администратора")
 
-### From source
+### Из исходного кода
 
-```powershell
-# Prerequisites
-# - Go 1.22+
-# - Node.js 20+
-# - Wails CLI v2.17.2
-```
+#### Требования
+- Go 1.22+
+- Node.js 20+
+- Wails CLI v2.17.2
 
 ```powershell
 git clone https://github.com/asmadeusx/SMBLens.git
 cd SMBLens
 ```
 
-# Install Wails CLI
+# Установка Wails CLI
 ```powershell
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
 ```
 
-# Build
+# Сборка
 ```powershell
 wails build
 ```
 
-# Run
+# Запуск
 ```powershell
 .\build\bin\SMBLens.exe
 ```
 
-# Usage
+# Использование
+1. Запустите SMBLens.exe от имени администратора
+2. Введите DNS-имя или IP целевого сервера (например, FPR-HOST)
+3. Нажмите Обновить или клавишу F5
+4. Просмотрите список открытых файлов
+5. Для закрытия файлов:
+    - Выберите один или несколько файлов (чекбоксы или Ctrl+A)
+    - Нажмите Закрыть выбранное или клавишу Delete
+    - Подтвердите в модальном окне (опционально добавьте причину)
+    - Просмотрите результат (закрыто/ошибок/пропущено)
 
-- Launch SMBLens.exe as Administrator
-- Enter the target server's DNS name or IP (e.g., FPR-HOST)
-- Click Refresh or press F5
-- Browse the list of open files
-- To close files:
-- - Select one or more files (checkboxes or Ctrl+A)
-- - Click Close selected or press Delete
-- - Confirm in the modal (optionally add a reason)
-- - Review the result (closed/failed/skipped)
+# Поиск
+- Введите ключевые слова через пробел (например, Маркетинг xlsx)
+- По умолчанию поиск ведётся по столбцам Путь и Пользователь
+- Нажмите Область для изменения столбцов поиска
+- Включите Только с блокировками для отображения только файлов с блокировками > 0
 
-# Search
+# Экспорт
+- Нажмите кнопку ↓ для экспорта текущего отфильтрованного представления в CSV
+- CSV в формате UTF-8 с BOM (корректно открывается в Excel)
+- Столбцы: Путь, Пользователь, Клиент, Режим, Блокировки, ID
 
-- Type keywords separated by spaces (e.g., Маркетинг xlsx)
-- By default searches in Path and User columns
-- Click Scope to change which columns are searched
-- Toggle Locked only to show only files with locks > 0
-
-# Export
-
-- Click the ↓ button to export the current filtered view as CSV
-- CSV is UTF-8 with BOM (opens correctly in Excel)
-- Columns: Path, User, Client, Mode, Locks, ID
-
-# Keyboard shortcuts
+# Горячие клавиши
 ```
-Key         Action
-F5          Refresh file list
-Ctrl+F      Focus search field
-Delete      Close selected files
-Ctrl+A      Select all visible files
-Esc         Close modal / clear search
-?           Show keyboard shortcuts help
+Клавиша         Действие
+
+F5              Обновить список файлов
+Ctrl+F          Фокус на поле поиска
+Delete          Закрыть выбранные файлы
+Ctrl+A          Выбрать все видимые файлы
+Esc             Закрыть модальное окно / сбросить поиск
+?               Показать справку по горячим клавишам
 ```
 
-# License
+# Лицензия
 MIT
