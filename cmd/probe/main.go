@@ -17,10 +17,12 @@ import (
 func main() {
 	server := flag.String("server", "", "target server (empty = local)")
 	userFilter := flag.String("user", "", "filter by username (case-insensitive substring)")
-	closeID := flag.Uint("close", 0, "DEV-TEST: close file by ID (requires -path and -user)")
+	closeID := flag.Uint("close", 0, "DEV-TEST: close file by ID (requires -path and -closeuser)")
 	closePath := flag.String("path", "", "DEV-TEST: path for -close")
 	closeUser := flag.String("closeuser", "", "DEV-TEST: user for -close")
 	flag.Parse()
+
+	ctx := context.Background()
 
 	if *closeID != 0 {
 		if *closePath == "" || *closeUser == "" {
@@ -28,7 +30,7 @@ func main() {
 			os.Exit(1)
 		}
 		key := smb.FileKey{ID: uint32(*closeID), Path: *closePath, User: *closeUser}
-		plan, err := smb.BuildPlan(context.Background(), *server, []smb.FileKey{key})
+		plan, err := smb.BuildPlan(ctx, *server, []smb.FileKey{key})
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
@@ -38,7 +40,7 @@ func main() {
 			fmt.Println("nothing to close")
 			return
 		}
-		results := smb.ExecutePlan(context.Background(), *server, plan)
+		results := smb.ExecutePlan(ctx, *server, plan)
 		for _, r := range results {
 			if r.Err == nil {
 				fmt.Printf("closed: %s\n", r.Key)
