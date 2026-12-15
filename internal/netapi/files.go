@@ -57,3 +57,16 @@ func EnumOpenFiles(server string) ([]File, error) {
 	}
 	return out, nil
 }
+
+// CloseOpenFile forcibly closes an open file by ID on server ("" = local).
+func CloseOpenFile(server string, fileID uint32) error {
+	srv, err := serverPtr(server)
+	if err != nil {
+		return err
+	}
+	r1, _, _ := procNetFileClose.Call(uintptr(unsafe.Pointer(srv)), uintptr(fileID))
+	if rc := uint32(r1); rc != 0 {
+		return &Error{Op: "NetFileClose", Code: rc}
+	}
+	return nil
+}
