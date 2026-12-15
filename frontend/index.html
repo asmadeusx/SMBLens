@@ -1,12 +1,52 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SMBLens</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SMBLens</title>
+</head>
+<body>
+  <div id="app">
+    <div class="toolbar">
+      <div class="field">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg>
+        <input id="serverInput" placeholder="Server DNS or IP..." spellcheck="false">
+      </div>
+      <button id="refreshBtn" class="btn primary">Refresh</button>
+      <label class="toggle">
+        <input type="checkbox" id="autoToggle">
+        <span class="tr"></span>
+        <span>Auto</span>
+      </label>
+      <select id="autoInterval" class="sel">
+        <option value="5">5s</option>
+        <option value="10" selected>10s</option>
+        <option value="30">30s</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th style="width:38px"></th>
+            <th>Path\\Open file</th>
+            <th>User</th>
+            <th>Client type</th>
+            <th>Open mode</th>
+            <th>Locks</th>
+          </tr>
+        </thead>
+        <tbody id="gridBody"></tbody>
+      </table>
+    </div>
+
+    <div class="statusbar">
+      <span id="statusCounts"></span>
+      <span class="sp"></span>
+      <span id="statusUpdated"></span>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>
