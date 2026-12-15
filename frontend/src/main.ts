@@ -108,3 +108,70 @@ gridBody.addEventListener('click', e => {
 renderGrid()
 statusCounts.textContent = '0 files'
 statusUpdated.textContent = 'Updated: never'
+
+// Column resize
+const MIN_COL_WIDTH = 60
+const colWidths = new Map<string, number>()
+
+function initResize() {
+  const ths = document.querySelectorAll<HTMLTableCellElement>('th[data-col]')
+  ths.forEach(th => {
+    const handle = document.createElement('div')
+    handle.className = 'resize-handle'
+    th.appendChild(handle)
+    
+    let startX = 0
+    let startWidth = 0
+    
+    handle.addEventListener('mousedown', e => {
+      e.preventDefault()
+      e.stopPropagation()
+      startX = e.clientX
+      startWidth = th.offsetWidth
+      handle.classList.add('active')
+      
+      const onMouseMove = (e: MouseEvent) => {
+        const newWidth = Math.max(MIN_COL_WIDTH, startWidth + (e.clientX - startX))
+        th.style.width = `${newWidth}px`
+        colWidths.set(th.dataset.col!, newWidth)
+      }
+      
+      const onMouseUp = () => {
+        handle.classList.remove('active')
+        document.removeEventListener('mousemove', onMouseMove)
+        document.removeEventListener('mouseup', onMouseUp)
+        saveColWidths()
+      }
+      
+      document.addEventListener('mousemove', onMouseMove)
+      document.addEventListener('mouseup', onMouseUp)
+    })
+    
+    handle.addEventListener('dblclick', () => {
+      th.style.width = ''
+      colWidths.delete(th.dataset.col!)
+      saveColWidths()
+    })
+  })
+}
+
+function saveColWidths() {
+  localStorage.setItem('smblens.colWidths', JSON.stringify(Object.fromEntries(colWidths)))
+}
+
+function loadColWidths() {
+  const saved = localStorage.getItem('smblens.colWidths')
+  if (saved) {
+    const widths = JSON.parse(saved)
+    for (const [col, width] of Object.entries(widths)) {
+      const th = document.querySelector<HTMLElement>(`th[data-col="${col}"]`)
+      if (th) {
+        th.style.width = `${width}px`
+        colWidths.set(col, width as number)
+      }
+    }
+  }
+}
+
+loadColWidths()
+initResize()
