@@ -1,6 +1,8 @@
 import './style.css'
 import { ListFiles, CloseFiles, GetVersion } from '../wailsjs/go/main/App'
 
+type Theme = 'dark' | 'light' | 'system'
+
 interface FileRow {
   id: number
   path: string
@@ -57,6 +59,7 @@ const scopeBtn = document.querySelector<HTMLButtonElement>('#scopeBtn')!
 const scopeChips = document.querySelector<HTMLDivElement>('#scopeChips')!
 const lockedToggle = document.querySelector<HTMLInputElement>('#lockedToggle')!
 const appVersion = document.querySelector<HTMLSpanElement>('#appVersion')!
+const themeToggle = document.querySelector<HTMLButtonElement>('#themeToggle')!
 
 // Load files
 async function loadFiles() {
@@ -536,3 +539,38 @@ GetVersion().then(v => {
 }).catch(() => {
   appVersion.textContent = 'v?'
 })
+// Theme management
+function getSystemTheme(): 'dark' | 'light' {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function applyTheme(theme: Theme) {
+  const effective = theme === 'system' ? getSystemTheme() : theme
+  if (effective === 'light') {
+    document.body.classList.add('light')
+  } else {
+    document.body.classList.remove('light')
+  }
+  localStorage.setItem('smblens.theme', theme)
+}
+
+function loadTheme() {
+  const saved = localStorage.getItem('smblens.theme') as Theme | null
+  applyTheme(saved || 'system')
+}
+
+themeToggle.addEventListener('click', () => {
+  const current = localStorage.getItem('smblens.theme') as Theme || 'system'
+  const next: Theme = current === 'dark' ? 'light' : current === 'light' ? 'system' : 'dark'
+  applyTheme(next)
+})
+
+// Listen for system theme changes
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  const current = localStorage.getItem('smblens.theme') as Theme || 'system'
+  if (current === 'system') {
+    applyTheme('system')
+  }
+})
+
+loadTheme()
