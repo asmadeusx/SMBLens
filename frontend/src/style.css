@@ -900,14 +900,25 @@ mark {
   justify-content: center;
   min-width: 60px;
   padding: 4px 10px;
-  background: #f1f5f9;
-  border: 1px solid var(--line);
   border-radius: 6px;
   font-family: "Cascadia Code", Consolas, monospace;
   font-size: 12px;
   font-weight: 700;
-  color: var(--ink);
   box-shadow: 0 2px 0 var(--line);
+}
+
+/* Dark theme (default): dark text on light kbd */
+.hotkey-row kbd {
+  background: #e2e8f0;
+  color: #0f172a;
+  border: 1px solid var(--line);
+}
+
+/* Light theme: same look, just themed border */
+body.light .hotkey-row kbd {
+  background: #e2e8f0;
+  color: #0f172a;
+  border: 1px solid var(--line);
 }
 
 body.light .hotkey-row kbd {

@@ -39,6 +39,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     hotkey_select_all: 'Select all visible',
     hotkey_close_modal_clear_search: 'Close modal / clear search',
     hotkey_show_help: 'Show this help',
+    btn_hotkeys: 'Keyboard shortcuts',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -79,6 +80,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     hotkey_select_all: 'Выбрать все видимые',
     hotkey_close_modal_clear_search: 'Закрыть модалку / сбросить поиск',
     hotkey_show_help: 'Показать эту справку',
+    btn_hotkeys: 'Горячие клавиши',
   }
 }
 

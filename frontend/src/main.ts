@@ -63,6 +63,7 @@ const themeToggle = document.querySelector<HTMLButtonElement>('#themeToggle')!
 const langToggle = document.querySelector<HTMLButtonElement>('#langToggle')!
 let lastUpdated: string | null = null
 const exportBtn = document.querySelector<HTMLButtonElement>('#exportBtn')!
+const hotkeysBtn = document.querySelector<HTMLButtonElement>('#hotkeysBtn')!
 
 // Load files
 async function loadFiles() {
@@ -658,6 +659,7 @@ function applyLang() {
   langToggle.textContent = l.toUpperCase()
   langToggle.title = t('btn_lang')
   exportBtn.title = t('btn_export')
+  hotkeysBtn.title = t('btn_hotkeys')
   renderScopeChips()
   renderGrid()
   statusUpdated.textContent = lastUpdated ? t('status_updated', { time: lastUpdated }) : t('status_never')
@@ -667,5 +669,5 @@ langToggle.addEventListener('click', () => {
   setLang(getLang() === 'en' ? 'ru' : 'en')
   applyLang()
 })
-
+hotkeysBtn.addEventListener('click', showHotkeysHelp)
 applyLang()
