@@ -1,0 +1,12 @@
+:root { color-scheme: dark; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: #0a0f1e;
+  color: #e9eef8;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+h1 { letter-spacing: -0.02em; }
+p { color: #9daac4; }
