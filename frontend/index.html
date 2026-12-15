@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,14 +8,15 @@
   <link rel="alternate icon" href="/ico/smblens_512px.png">
   <title>SMBLens</title>
 </head>
+
 <body>
   <div id="app">
     <div class="toolbar">
       <div class="field">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <rect x="2" y="3" width="20" height="7" rx="2"/>
-          <rect x="2" y="14" width="20" height="7" rx="2"/>
-          <path d="M6 6.5h.01M6 17.5h.01"/>
+          <rect x="2" y="3" width="20" height="7" rx="2" />
+          <rect x="2" y="14" width="20" height="7" rx="2" />
+          <path d="M6 6.5h.01M6 17.5h.01" />
         </svg>
         <input id="serverInput" placeholder="Server DNS or IP..." spellcheck="false">
       </div>
@@ -35,15 +37,15 @@
     <div class="toolbar row2">
       <div class="field grow">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <circle cx="11" cy="11" r="7"/>
-          <path d="M21 21l-4.3-4.3"/>
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.3-4.3" />
         </svg>
         <input id="searchInput" placeholder="Keywords (space-separated)..." spellcheck="false">
         <button id="searchClear" class="btn icon ghost sm" style="display:none">✕</button>
       </div>
       <button id="scopeBtn" class="btn">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M4 6h16M7 12h10M10 18h4"/>
+          <path d="M4 6h16M7 12h10M10 18h4" />
         </svg>
         Scope
       </button>
@@ -73,10 +75,12 @@
 
     <div class="statusbar">
       <span id="statusCounts"></span>
+      <span id="appVersion" class="version"></span>
       <span class="sp"></span>
       <span id="statusUpdated"></span>
     </div>
   </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
+
 </html>

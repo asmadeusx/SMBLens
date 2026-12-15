@@ -1,5 +1,5 @@
 import './style.css'
-import { ListFiles, CloseFiles } from '../wailsjs/go/main/App'
+import { ListFiles, CloseFiles, GetVersion } from '../wailsjs/go/main/App'
 
 interface FileRow {
   id: number
@@ -56,6 +56,7 @@ const searchClear = document.querySelector<HTMLButtonElement>('#searchClear')!
 const scopeBtn = document.querySelector<HTMLButtonElement>('#scopeBtn')!
 const scopeChips = document.querySelector<HTMLDivElement>('#scopeChips')!
 const lockedToggle = document.querySelector<HTMLInputElement>('#lockedToggle')!
+const appVersion = document.querySelector<HTMLSpanElement>('#appVersion')!
 
 // Load files
 async function loadFiles() {
@@ -529,3 +530,9 @@ renderScopeChips()
 renderGrid()
 statusCounts.textContent = '0 files'
 statusUpdated.textContent = 'Updated: never'
+// Load version
+GetVersion().then(v => {
+  appVersion.textContent = `v${v}`
+}).catch(() => {
+  appVersion.textContent = 'v?'
+})

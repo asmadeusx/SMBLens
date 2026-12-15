@@ -1,4 +1,5 @@
-// Package version holds the single source of truth for the app version.
 package version
 
+// Version is the application version.
+// Overridden at build time via -ldflags "-X smblens/internal/version.Version=<tag>"
 const Version = "0.0.1"

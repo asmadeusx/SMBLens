@@ -5,6 +5,7 @@ import (
 
 	"smblens/internal/netapi"
 	"smblens/internal/smb"
+	"smblens/internal/version"
 )
 
 // App struct
@@ -126,4 +127,9 @@ func (a *App) CloseFiles(server string, keys []FileKeyJSON) (CloseReport, error)
 	report.Skipped = len(plan.Gone) + len(plan.Stale)
 
 	return report, nil
+}
+
+// GetVersion returns the current application version.
+func (a *App) GetVersion() string {
+	return version.Version
 }

@@ -26,7 +26,10 @@ jobs:
       - name: Install Wails
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
       - name: Build (generates bindings + compiles frontend)
-        run: wails build
+        run: |
+          $ver = (Select-String -Path internal/version/version.go -Pattern 'Version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          Write-Host "Building SMBLens v$ver"
+          wails build -ldflags "-X smblens/internal/version.Version=$ver"
       - uses: actions/upload-artifact@v4
         with:
           name: SMBLens-windows-amd64
