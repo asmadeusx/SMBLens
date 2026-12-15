@@ -10,6 +10,14 @@ interface FileRow {
   locks: number
 }
 
+// Filter state
+let searchQuery = ''
+let searchScope = new Set(['path', 'user']) // default: search in path + user
+let lockedOnly = false
+
+// Debounce timer
+let searchTimer: number | null = null
+
 // State
 let server = ''
 let files: FileRow[] = []
@@ -26,6 +34,99 @@ const autoSelect = document.querySelector<HTMLSelectElement>('#autoInterval')!
 const gridBody = document.querySelector<HTMLTableSectionElement>('#gridBody')!
 const statusCounts = document.querySelector<HTMLSpanElement>('#statusCounts')!
 const statusUpdated = document.querySelector<HTMLSpanElement>('#statusUpdated')!
+
+// Search
+const searchInput = document.querySelector<HTMLInputElement>('#searchInput')!
+const searchClear = document.querySelector<HTMLButtonElement>('#searchClear')!
+const scopeBtn = document.querySelector<HTMLButtonElement>('#scopeBtn')!
+const scopeChips = document.querySelector<HTMLDivElement>('#scopeChips')!
+const lockedToggle = document.querySelector<HTMLInputElement>('#lockedToggle')!
+
+searchInput.addEventListener('input', e => {
+  clearTimeout(searchTimer!)
+  searchTimer = window.setTimeout(() => {
+    searchQuery = (e.target as HTMLInputElement).value
+    searchClear.style.display = searchQuery ? 'inline-flex' : 'none'
+    renderGrid()
+  }, 200)
+})
+
+searchClear.addEventListener('click', () => {
+  searchInput.value = ''
+  searchQuery = ''
+  searchClear.style.display = 'none'
+  renderGrid()
+  searchInput.focus()
+})
+
+scopeBtn.addEventListener('click', () => {
+  const cols = ['path', 'user', 'client', 'mode', 'locks']
+  const html = `
+    <div class="ctx-menu">
+      <div class="ctx-title">Search in columns</div>
+      ${cols.map(c => `
+        <label class="ctx-item">
+          <input type="checkbox" data-scope="${c}" ${searchScope.has(c) ? 'checked' : ''}>
+          ${c.charAt(0).toUpperCase() + c.slice(1)}
+        </label>
+      `).join('')}
+    </div>
+  `
+  showContextMenu(html, scopeBtn)
+})
+
+lockedToggle.addEventListener('change', e => {
+  lockedOnly = (e.target as HTMLInputElement).checked
+  renderGrid()
+})
+
+// Scope menu handler
+document.addEventListener('click', e => {
+  const scopeCheck = (e.target as HTMLElement).closest('input[data-scope]') as HTMLInputElement | null
+  if (scopeCheck) {
+    const col = scopeCheck.dataset.scope!
+    if (scopeCheck.checked) searchScope.add(col)
+    else {
+      searchScope.delete(col)
+      if (searchScope.size === 0) {
+        searchScope.add(col)
+        scopeCheck.checked = true
+      }
+    }
+    renderScopeChips()
+    renderGrid()
+    hideContextMenu()
+  }
+})
+
+function renderScopeChips() {
+  scopeChips.innerHTML = Array.from(searchScope).map(c => 
+    `<span class="chip">${c.charAt(0).toUpperCase() + c.slice(1)}</span>`
+  ).join('')
+}
+
+// Context menu
+function showContextMenu(html: string, anchor: HTMLElement) {
+  hideContextMenu()
+  const menu = document.createElement('div')
+  menu.id = 'ctxMenu'
+  menu.className = 'ctx-menu-wrapper'
+  menu.innerHTML = html
+  document.body.appendChild(menu)
+  
+  const rect = anchor.getBoundingClientRect()
+  menu.style.left = `${rect.left}px`
+  menu.style.top = `${rect.bottom + 4}px`
+}
+
+function hideContextMenu() {
+  const menu = document.getElementById('ctxMenu')
+  if (menu) menu.remove()
+}
+
+// Initial render
+renderScopeChips()
+renderGrid()
 
 // Load files
 async function loadFiles() {
@@ -54,20 +155,97 @@ async function loadFiles() {
 
 // Render grid
 function renderGrid() {
-  gridBody.innerHTML = files.map(f => {
+  const filtered = getFilteredFiles()
+  const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  
+  gridBody.innerHTML = filtered.map(f => {
     const checked = selected.has(f.id) ? 'checked' : ''
     const selClass = selected.has(f.id) ? 'sel' : ''
+    
     return `
       <tr class="${selClass}" data-id="${f.id}">
         <td><input type="checkbox" class="row-check" data-id="${f.id}" ${checked}></td>
-        <td class="mono" title="${f.path}">${f.path}</td>
-        <td>${f.user}</td>
-        <td><span class="badge client">${f.client}</span></td>
-        <td><span class="badge ${f.mode === 'Write+Read' ? 'rw' : 'read'}">${f.mode}</span></td>
+        <td class="mono" title="${escapeHtml(f.path)}">${searchScope.has('path') ? highlightText(f.path, tokens) : escapeHtml(f.path)}</td>
+        <td>${searchScope.has('user') ? highlightText(f.user, tokens) : escapeHtml(f.user)}</td>
+        <td><span class="badge client">${searchScope.has('client') ? highlightText(f.client, tokens) : escapeHtml(f.client)}</span></td>
+        <td><span class="badge ${f.mode === 'Write+Read' ? 'rw' : 'read'}">${searchScope.has('mode') ? highlightText(f.mode, tokens) : escapeHtml(f.mode)}</span></td>
         <td>${f.locks > 0 ? `<span class="badge locks">${f.locks}</span>` : '0'}</td>
       </tr>
     `
   }).join('')
+  
+  // Update status
+  statusCounts.textContent = `${filtered.length} / ${files.length} files`
+}
+
+function getFilteredFiles(): FileRow[] {
+  const query = searchQuery.trim().toLowerCase()
+  const tokens = query ? query.split(/\s+/) : []
+  
+  return files.filter(f => {
+    if (lockedOnly && f.locks === 0) return false
+    if (tokens.length === 0) return true
+    
+    return tokens.every(token => {
+      for (const col of searchScope) {
+        const text = getCellText(f, col).toLowerCase()
+        if (text.includes(token)) return true
+      }
+      return false
+    })
+  })
+}
+
+function getCellText(f: FileRow, col: string): string {
+  switch (col) {
+    case 'path': return f.path
+    case 'user': return f.user
+    case 'client': return f.client
+    case 'mode': return f.mode
+    case 'locks': return String(f.locks)
+    default: return ''
+  }
+}
+
+function highlightText(text: string, tokens: string[]): string {
+  if (tokens.length === 0) return escapeHtml(text)
+  const lower = text.toLowerCase()
+  let result = ''
+  let pos = 0
+  
+  while (pos < text.length) {
+    let bestIdx = -1
+    let bestToken = ''
+    
+    for (const token of tokens) {
+      const idx = lower.indexOf(token, pos)
+      if (idx >= 0 && (bestIdx < 0 || idx < bestIdx)) {
+        bestIdx = idx
+        bestToken = token
+      }
+    }
+    
+    if (bestIdx < 0) {
+      result += escapeHtml(text.slice(pos))
+      break
+    }
+    
+    result += escapeHtml(text.slice(pos, bestIdx))
+    result += `<mark>${escapeHtml(text.slice(bestIdx, bestIdx + bestToken.length))}</mark>`
+    pos = bestIdx + bestToken.length
+  }
+  
+  return result
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]!))
 }
 
 // Auto-refresh toggle

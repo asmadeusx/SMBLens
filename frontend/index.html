@@ -31,6 +31,29 @@
       </select>
     </div>
 
+    <div class="toolbar row2">
+      <div class="field grow">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.3-4.3" />
+        </svg>
+        <input id="searchInput" placeholder="Keywords (space-separated)..." spellcheck="false">
+        <button id="searchClear" class="btn icon ghost sm" style="display:none">✕</button>
+      </div>
+      <button id="scopeBtn" class="btn">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M4 6h16M7 12h10M10 18h4" />
+        </svg>
+        Scope
+      </button>
+      <div class="scope-chips" id="scopeChips"></div>
+      <label class="toggle">
+        <input type="checkbox" id="lockedToggle">
+        <span class="tr"></span>
+        <span>Locked only</span>
+      </label>
+    </div>
+
     <div class="table-wrap">
       <table class="grid">
         <thead>
