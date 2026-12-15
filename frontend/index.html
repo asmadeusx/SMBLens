@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,23 +7,22 @@
   <link rel="alternate icon" href="/ico/smblens_512px.png">
   <title>SMBLens</title>
 </head>
-
 <body>
   <div id="app">
     <div class="toolbar">
       <div class="field">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <rect x="2" y="3" width="20" height="7" rx="2" />
-          <rect x="2" y="14" width="20" height="7" rx="2" />
-          <path d="M6 6.5h.01M6 17.5h.01" />
+          <rect x="2" y="3" width="20" height="7" rx="2"/>
+          <rect x="2" y="14" width="20" height="7" rx="2"/>
+          <path d="M6 6.5h.01M6 17.5h.01"/>
         </svg>
-        <input id="serverInput" placeholder="Server DNS or IP..." spellcheck="false">
+        <input id="serverInput" data-i18n-placeholder="server_placeholder" placeholder="Server DNS or IP..." spellcheck="false">
       </div>
-      <button id="refreshBtn" class="btn primary">Refresh</button>
+      <button id="refreshBtn" class="btn primary" data-i18n="btn_refresh">Refresh</button>
       <label class="toggle">
         <input type="checkbox" id="autoToggle">
         <span class="tr"></span>
-        <span>Auto</span>
+        <span data-i18n="btn_auto">Auto</span>
       </label>
       <select id="autoInterval" class="sel">
         <option value="5">5s</option>
@@ -32,29 +30,30 @@
         <option value="30">30s</option>
       </select>
       <button id="themeToggle" class="btn icon" title="Theme"></button>
+      <button id="langToggle" class="btn icon" title="Language">EN</button>
       <button id="closeBtn" class="btn danger" disabled>Close selected</button>
     </div>
 
     <div class="toolbar row2">
       <div class="field grow">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M21 21l-4.3-4.3" />
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M21 21l-4.3-4.3"/>
         </svg>
-        <input id="searchInput" placeholder="Keywords (space-separated)..." spellcheck="false">
+        <input id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="Keywords (space-separated)..." spellcheck="false">
         <button id="searchClear" class="btn icon ghost sm" style="display:none">✕</button>
       </div>
       <button id="scopeBtn" class="btn">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M4 6h16M7 12h10M10 18h4" />
+          <path d="M4 6h16M7 12h10M10 18h4"/>
         </svg>
-        Scope
+        <span data-i18n="btn_scope">Scope</span>
       </button>
       <div class="scope-chips" id="scopeChips"></div>
       <label class="toggle">
         <input type="checkbox" id="lockedToggle">
         <span class="tr"></span>
-        <span>Locked only</span>
+        <span data-i18n="btn_locked_only">Locked only</span>
       </label>
     </div>
 
@@ -63,11 +62,11 @@
         <thead>
           <tr>
             <th style="width:38px" data-col="check"></th>
-            <th data-col="path">Path\\Open file</th>
-            <th data-col="user">User</th>
-            <th data-col="client">Client type</th>
-            <th data-col="mode">Open mode</th>
-            <th data-col="locks">Locks</th>
+            <th data-col="path"><span data-i18n="col_path">Path\\Open file</span></th>
+            <th data-col="user"><span data-i18n="col_user">User</span></th>
+            <th data-col="client"><span data-i18n="col_client">Client type</span></th>
+            <th data-col="mode"><span data-i18n="col_mode">Open mode</span></th>
+            <th data-col="locks"><span data-i18n="col_locks">Locks</span></th>
           </tr>
         </thead>
         <tbody id="gridBody"></tbody>
@@ -83,5 +82,4 @@
   </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
-
 </html>

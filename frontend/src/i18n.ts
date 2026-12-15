@@ -1,0 +1,87 @@
+export type Lang = 'en' | 'ru'
+
+const DICT: Record<Lang, Record<string, string>> = {
+  en: {
+    btn_lang: 'Switch language',
+    col_path: 'Path\\Open file', col_user: 'User', col_client: 'Client type',
+    col_mode: 'Open mode', col_locks: 'Locks',
+    server_placeholder: 'Server DNS or IP...',
+    search_placeholder: 'Keywords (space-separated)...',
+    btn_refresh: 'Refresh', btn_auto: 'Auto', btn_scope: 'Scope',
+    btn_locked_only: 'Locked only', btn_cancel: 'Cancel', btn_ok: 'OK',
+    btn_close_selected: 'Close selected',
+    close_btn: 'Close selected ({n})',
+    loading: 'Loading...', closing: 'Closing...',
+    status_files: '{n} {files}',
+    status_files_filtered: '{shown} / {total} {files}',
+    status_updated: 'Updated: {time}', status_never: 'Updated: never',
+    files: 'file|files', users: 'user|users', locks: 'lock|locks',
+    search_scope_title: 'Search in columns',
+    scope_path: 'Path', scope_user: 'User', scope_client: 'Client type',
+    scope_mode: 'Open mode', scope_locks: 'Locks',
+    theme_dark: 'Theme: Dark', theme_light: 'Theme: Light',
+    close_title: 'Close {n} {files}?',
+    stat_files: 'files', stat_users: 'users', stat_locks: 'locks',
+    warn_locks: 'Closing files with locks may cause data loss for users.',
+    and_more: '... and {n} more',
+    reason_label: 'Reason (for journal):',
+    reason_placeholder: 'e.g. unlock after crash',
+    btn_confirm_close: 'Close {n} {files}',
+    result_title: 'Close operation complete',
+    stat_closed: 'closed', stat_failed: 'failed', stat_skipped: 'skipped',
+  },
+  ru: {
+    btn_lang: 'Сменить язык',
+    col_path: 'Путь открытого файла', col_user: 'Пользователь', col_client: 'Тип клиента',
+    col_mode: 'Режим открытия', col_locks: 'Блокировки',
+    server_placeholder: 'DNS или IP сервера...',
+    search_placeholder: 'Ключевые слова (через пробел)...',
+    btn_refresh: 'Обновить', btn_auto: 'Авто', btn_scope: 'Область',
+    btn_locked_only: 'Только с блокировками', btn_cancel: 'Отмена', btn_ok: 'ОК',
+    btn_close_selected: 'Закрыть выбранное',
+    close_btn: 'Закрыть выбранное ({n})',
+    loading: 'Загрузка...', closing: 'Закрытие...',
+    status_files: '{n} {files}',
+    status_files_filtered: '{shown} / {total} {files}',
+    status_updated: 'Обновлено: {time}', status_never: 'Обновлено: никогда',
+    files: 'файл|файла|файлов', users: 'пользователь|пользователя|пользователей',
+    locks: 'блокировка|блокировки|блокировок',
+    search_scope_title: 'Искать в столбцах',
+    scope_path: 'Путь', scope_user: 'Пользователь', scope_client: 'Тип клиента',
+    scope_mode: 'Режим', scope_locks: 'Блокировки',
+    theme_dark: 'Тема: Тёмная', theme_light: 'Тема: Светлая',
+    close_title: 'Закрыть {n} {files}?',
+    stat_files: 'файлов', stat_users: 'пользователей', stat_locks: 'блокировок',
+    warn_locks: 'Закрытие файлов с блокировками может привести к потере данных пользователями.',
+    and_more: '... и ещё {n}',
+    reason_label: 'Причина (для журнала):',
+    reason_placeholder: 'напр. разблокировка после сбоя',
+    btn_confirm_close: 'Закрыть {n} {files}',
+    result_title: 'Операция закрытия завершена',
+    stat_closed: 'закрыто', stat_failed: 'ошибок', stat_skipped: 'пропущено',
+  }
+}
+
+let lang: Lang = (localStorage.getItem('smblens.lang') as Lang) || 'en'
+
+export function getLang(): Lang { return lang }
+export function setLang(l: Lang) { lang = l; localStorage.setItem('smblens.lang', l) }
+
+function pluralize(l: Lang, forms: string[], n: number): string {
+  if (l === 'en') return n === 1 ? forms[0] : forms[1]
+  const m10 = n % 10, m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return forms[0]
+  if (m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14)) return forms[1]
+  return forms[2]
+}
+
+export function t(key: string, vars?: Record<string, number | string>): string {
+  let s = DICT[lang][key] ?? DICT.en[key] ?? key
+  if (s.includes('|')) {
+    const forms = s.split('|')
+    const n = (vars?.n as number) ?? 0
+    s = pluralize(lang, forms, n)
+  }
+  if (vars) for (const k in vars) s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k]))
+  return s
+}
