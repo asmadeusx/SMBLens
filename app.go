@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"smblens/internal/netapi"
+	"smblens/internal/smb"
 )
 
 // App struct
@@ -31,11 +32,29 @@ type FileRow struct {
 	Locks  int    `json:"locks"`
 }
 
-// FileKeyJSON represents a file key from frontend (JSON-safe)
+// FileKeyJSON is the JSON-safe counterpart of smb.FileKey for frontend bindings.
 type FileKeyJSON struct {
 	ID   uint32 `json:"id"`
 	Path string `json:"path"`
 	User string `json:"user"`
+}
+
+// CloseResult represents the outcome of a single close attempt
+type CloseResult struct {
+	ID      uint32 `json:"id"`
+	Path    string `json:"path"`
+	User    string `json:"user"`
+	Success bool   `json:"success"`
+	Error   string `json:"error,omitempty"`
+	Status  string `json:"status"` // "closed" | "failed"
+}
+
+// CloseReport represents the overall result of a close operation
+type CloseReport struct {
+	Closed  int           `json:"closed"`
+	Failed  int           `json:"failed"`
+	Skipped int           `json:"skipped"`
+	Results []CloseResult `json:"results"`
 }
 
 // ListFiles returns all open files from the specified server
@@ -61,4 +80,50 @@ func (a *App) ListFiles(server string) ([]FileRow, error) {
 		}
 	}
 	return rows, nil
+}
+
+// CloseFiles closes selected files with revalidation against a fresh snapshot.
+// Takes JSON-safe keys from the frontend, converts to smb.FileKey internally.
+func (a *App) CloseFiles(server string, keys []FileKeyJSON) (CloseReport, error) {
+	report := CloseReport{}
+
+	smbKeys := make([]smb.FileKey, len(keys))
+	for i, k := range keys {
+		smbKeys[i] = smb.FileKey{
+			ID:   k.ID,
+			Path: k.Path,
+			User: k.User,
+		}
+	}
+
+	plan, err := smb.BuildPlan(a.ctx, server, smbKeys)
+	if err != nil {
+		return report, err
+	}
+
+	results := smb.ExecutePlan(a.ctx, server, plan)
+
+	for _, r := range results {
+		cr := CloseResult{
+			ID:   r.Key.ID,
+			Path: r.Key.Path,
+			User: r.Key.User,
+		}
+		if r.Err == nil {
+			cr.Success = true
+			cr.Status = "closed"
+			report.Closed++
+		} else {
+			cr.Success = false
+			cr.Error = r.Err.Error()
+			cr.Status = "failed"
+			report.Failed++
+		}
+		report.Results = append(report.Results, cr)
+	}
+
+	// Gone + Stale were revalidated out and never executed
+	report.Skipped = len(plan.Gone) + len(plan.Stale)
+
+	return report, nil
 }

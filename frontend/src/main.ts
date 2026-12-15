@@ -1,5 +1,5 @@
 import './style.css'
-import { ListFiles } from '../wailsjs/go/main/App'
+import { ListFiles, CloseFiles } from '../wailsjs/go/main/App'
 
 interface FileRow {
   id: number
@@ -10,13 +10,21 @@ interface FileRow {
   locks: number
 }
 
-// Filter state
-let searchQuery = ''
-let searchScope = new Set(['path', 'user']) // default: search in path + user
-let lockedOnly = false
+interface CloseResult {
+  id: number
+  path: string
+  user: string
+  success: boolean
+  error?: string
+  status: string
+}
 
-// Debounce timer
-let searchTimer: number | null = null
+interface CloseReport {
+  closed: number
+  failed: number
+  skipped: number
+  results: CloseResult[]
+}
 
 // State
 let server = ''
@@ -26,6 +34,14 @@ let autoRefresh = false
 let autoTimer: number | null = null
 let autoInterval = 10
 
+// Filter state
+let searchQuery = ''
+let searchScope = new Set(['path', 'user'])
+let lockedOnly = false
+
+// Debounce timer
+let searchTimer: number | null = null
+
 // DOM refs
 const serverInput = document.querySelector<HTMLInputElement>('#serverInput')!
 const refreshBtn = document.querySelector<HTMLButtonElement>('#refreshBtn')!
@@ -34,13 +50,401 @@ const autoSelect = document.querySelector<HTMLSelectElement>('#autoInterval')!
 const gridBody = document.querySelector<HTMLTableSectionElement>('#gridBody')!
 const statusCounts = document.querySelector<HTMLSpanElement>('#statusCounts')!
 const statusUpdated = document.querySelector<HTMLSpanElement>('#statusUpdated')!
-
-// Search
+const closeBtn = document.querySelector<HTMLButtonElement>('#closeBtn')!
 const searchInput = document.querySelector<HTMLInputElement>('#searchInput')!
 const searchClear = document.querySelector<HTMLButtonElement>('#searchClear')!
 const scopeBtn = document.querySelector<HTMLButtonElement>('#scopeBtn')!
 const scopeChips = document.querySelector<HTMLDivElement>('#scopeChips')!
 const lockedToggle = document.querySelector<HTMLInputElement>('#lockedToggle')!
+
+// Load files
+async function loadFiles() {
+  const srv = serverInput.value.trim()
+  if (!srv) {
+    alert('Enter server name or IP')
+    return
+  }
+  server = srv
+
+  refreshBtn.disabled = true
+  refreshBtn.textContent = 'Loading...'
+
+  try {
+    files = await ListFiles(server)
+    renderGrid()
+    statusCounts.textContent = `${files.length} files`
+    statusUpdated.textContent = `Updated: ${new Date().toLocaleTimeString()}`
+  } catch (err) {
+    alert(`Error: ${err}`)
+  } finally {
+    refreshBtn.disabled = false
+    refreshBtn.textContent = 'Refresh'
+  }
+}
+
+// Close files
+async function closeSelected() {
+  if (selected.size === 0) return
+
+  const selectedFiles = files.filter(f => selected.has(f.id))
+  const totalLocks = selectedFiles.reduce((sum, f) => sum + f.locks, 0)
+  const users = new Set(selectedFiles.map(f => f.user))
+
+  const reason = await showConfirmModal(selectedFiles, users.size, totalLocks)
+  if (reason === null) return
+
+  const keys = selectedFiles.map(f => ({ id: f.id, path: f.path, user: f.user }))
+
+  try {
+    refreshBtn.disabled = true
+    refreshBtn.textContent = 'Closing...'
+
+    const report = await CloseFiles(server, keys)
+    showResultModal(report)
+
+    selected.clear()
+    await loadFiles()
+  } catch (err) {
+    alert(`Error: ${err}`)
+  } finally {
+    refreshBtn.disabled = false
+    refreshBtn.textContent = 'Refresh'
+  }
+}
+
+function showConfirmModal(files: FileRow[], userCount: number, totalLocks: number): Promise<string | null> {
+  return new Promise(resolve => {
+    const overlay = document.createElement('div')
+    overlay.className = 'modal-overlay'
+    overlay.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <h3>Close ${files.length} file${files.length !== 1 ? 's' : ''}?</h3>
+        </div>
+        <div class="modal-body">
+          <div class="modal-stats">
+            <div class="stat">
+              <div class="stat-value">${files.length}</div>
+              <div class="stat-label">files</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value">${userCount}</div>
+              <div class="stat-label">users</div>
+            </div>
+            <div class="stat ${totalLocks > 0 ? 'warn' : ''}">
+              <div class="stat-value">${totalLocks}</div>
+              <div class="stat-label">locks</div>
+            </div>
+          </div>
+          ${totalLocks > 0 ? `
+            <div class="modal-warn">
+              ⚠ Closing files with locks may cause data loss for users.
+            </div>
+          ` : ''}
+          <div class="modal-file-list">
+            ${files.slice(0, 10).map(f => `
+              <div class="modal-file">
+                <span class="modal-file-path" title="${escapeHtml(f.path)}">${escapeHtml(f.path)}</span>
+                <span class="modal-file-user">${escapeHtml(f.user)}</span>
+              </div>
+            `).join('')}
+            ${files.length > 10 ? `<div class="modal-file-more">... and ${files.length - 10} more</div>` : ''}
+          </div>
+          <div class="modal-reason">
+            <label>Reason (for journal):</label>
+            <input type="text" id="closeReason" placeholder="e.g. unlock after crash">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" id="cancelClose">Cancel</button>
+          <button class="btn danger" id="confirmClose">Close ${files.length} file${files.length !== 1 ? 's' : ''}</button>
+        </div>
+      </div>
+    `
+
+    document.body.appendChild(overlay)
+
+    const reasonInput = overlay.querySelector<HTMLInputElement>('#closeReason')!
+    const cancelBtn = overlay.querySelector<HTMLButtonElement>('#cancelClose')!
+    const confirmBtn = overlay.querySelector<HTMLButtonElement>('#confirmClose')!
+
+    cancelBtn.onclick = () => {
+      overlay.remove()
+      resolve(null)
+    }
+
+    confirmBtn.onclick = () => {
+      overlay.remove()
+      resolve(reasonInput.value.trim())
+    }
+
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) {
+        overlay.remove()
+        resolve(null)
+      }
+    })
+
+    reasonInput.focus()
+  })
+}
+
+function showResultModal(report: CloseReport) {
+  const overlay = document.createElement('div')
+  overlay.className = 'modal-overlay'
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Close operation complete</h3>
+      </div>
+      <div class="modal-body">
+        <div class="modal-stats">
+          <div class="stat ok">
+            <div class="stat-value">${report.closed}</div>
+            <div class="stat-label">closed</div>
+          </div>
+          ${report.failed > 0 ? `
+            <div class="stat err">
+              <div class="stat-value">${report.failed}</div>
+              <div class="stat-label">failed</div>
+            </div>
+          ` : ''}
+          ${report.skipped > 0 ? `
+            <div class="stat warn">
+              <div class="stat-value">${report.skipped}</div>
+              <div class="stat-label">skipped</div>
+            </div>
+          ` : ''}
+        </div>
+        ${report.results.length > 0 ? `
+          <div class="modal-result-list">
+            ${report.results.map(r => `
+              <div class="modal-result ${r.success ? 'ok' : 'err'}">
+                <span class="modal-result-icon">${r.success ? '✓' : '✗'}</span>
+                <span class="modal-result-path" title="${escapeHtml(r.path)}">${escapeHtml(r.path)}</span>
+                <span class="modal-result-user">${escapeHtml(r.user)}</span>
+                ${r.error ? `<span class="modal-result-error">${escapeHtml(r.error)}</span>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+      <div class="modal-footer">
+        <button class="btn primary" id="closeResult">OK</button>
+      </div>
+    </div>
+  `
+
+  document.body.appendChild(overlay)
+
+  const closeBtn = overlay.querySelector<HTMLButtonElement>('#closeResult')!
+  closeBtn.onclick = () => overlay.remove()
+
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.remove()
+  })
+}
+
+// Render grid
+function renderGrid() {
+  const filtered = getFilteredFiles()
+  const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
+
+  gridBody.innerHTML = filtered.map(f => {
+    const checked = selected.has(f.id) ? 'checked' : ''
+    const selClass = selected.has(f.id) ? 'sel' : ''
+
+    return `
+      <tr class="${selClass}" data-id="${f.id}">
+        <td><input type="checkbox" class="row-check" data-id="${f.id}" ${checked}></td>
+        <td class="mono" title="${escapeHtml(f.path)}">${searchScope.has('path') ? highlightText(f.path, tokens) : escapeHtml(f.path)}</td>
+        <td>${searchScope.has('user') ? highlightText(f.user, tokens) : escapeHtml(f.user)}</td>
+        <td><span class="badge client">${searchScope.has('client') ? highlightText(f.client, tokens) : escapeHtml(f.client)}</span></td>
+        <td><span class="badge ${f.mode === 'Write+Read' ? 'rw' : 'read'}">${searchScope.has('mode') ? highlightText(f.mode, tokens) : escapeHtml(f.mode)}</span></td>
+        <td>${f.locks > 0 ? `<span class="badge locks">${f.locks}</span>` : '0'}</td>
+      </tr>
+    `
+  }).join('')
+
+  statusCounts.textContent = `${filtered.length} / ${files.length} files`
+
+  closeBtn.disabled = selected.size === 0
+  closeBtn.textContent = selected.size > 0 ? `Close selected (${selected.size})` : 'Close selected'
+}
+
+function getFilteredFiles(): FileRow[] {
+  const query = searchQuery.trim().toLowerCase()
+  const tokens = query ? query.split(/\s+/) : []
+
+  return files.filter(f => {
+    if (lockedOnly && f.locks === 0) return false
+    if (tokens.length === 0) return true
+
+    return tokens.every(token => {
+      for (const col of searchScope) {
+        const text = getCellText(f, col).toLowerCase()
+        if (text.includes(token)) return true
+      }
+      return false
+    })
+  })
+}
+
+function getCellText(f: FileRow, col: string): string {
+  switch (col) {
+    case 'path': return f.path
+    case 'user': return f.user
+    case 'client': return f.client
+    case 'mode': return f.mode
+    case 'locks': return String(f.locks)
+    default: return ''
+  }
+}
+
+function highlightText(text: string, tokens: string[]): string {
+  if (tokens.length === 0) return escapeHtml(text)
+  const lower = text.toLowerCase()
+  let result = ''
+  let pos = 0
+
+  while (pos < text.length) {
+    let bestIdx = -1
+    let bestToken = ''
+
+    for (const token of tokens) {
+      const idx = lower.indexOf(token, pos)
+      if (idx >= 0 && (bestIdx < 0 || idx < bestIdx)) {
+        bestIdx = idx
+        bestToken = token
+      }
+    }
+
+    if (bestIdx < 0) {
+      result += escapeHtml(text.slice(pos))
+      break
+    }
+
+    result += escapeHtml(text.slice(pos, bestIdx))
+    result += `<mark>${escapeHtml(text.slice(bestIdx, bestIdx + bestToken.length))}</mark>`
+    pos = bestIdx + bestToken.length
+  }
+
+  return result
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]!))
+}
+
+// Auto-refresh toggle
+function setAutoRefresh(on: boolean) {
+  autoRefresh = on
+  if (autoTimer) {
+    clearInterval(autoTimer)
+    autoTimer = null
+  }
+  if (on) {
+    autoTimer = window.setInterval(() => {
+      if (selected.size === 0) loadFiles()
+    }, autoInterval * 1000)
+  }
+}
+
+// Column resize
+const MIN_COL_WIDTH = 60
+const colWidths = new Map<string, number>()
+
+function initResize() {
+  const ths = document.querySelectorAll<HTMLTableCellElement>('th[data-col]')
+  ths.forEach(th => {
+    const handle = document.createElement('div')
+    handle.className = 'resize-handle'
+    th.appendChild(handle)
+
+    let startX = 0
+    let startWidth = 0
+
+    handle.addEventListener('mousedown', e => {
+      e.preventDefault()
+      e.stopPropagation()
+      startX = e.clientX
+      startWidth = th.offsetWidth
+      handle.classList.add('active')
+
+      const onMouseMove = (e: MouseEvent) => {
+        const newWidth = Math.max(MIN_COL_WIDTH, startWidth + (e.clientX - startX))
+        th.style.width = `${newWidth}px`
+        colWidths.set(th.dataset.col!, newWidth)
+      }
+
+      const onMouseUp = () => {
+        handle.classList.remove('active')
+        document.removeEventListener('mousemove', onMouseMove)
+        document.removeEventListener('mouseup', onMouseUp)
+        saveColWidths()
+      }
+
+      document.addEventListener('mousemove', onMouseMove)
+      document.addEventListener('mouseup', onMouseUp)
+    })
+
+    handle.addEventListener('dblclick', () => {
+      th.style.width = ''
+      colWidths.delete(th.dataset.col!)
+      saveColWidths()
+    })
+  })
+}
+
+function saveColWidths() {
+  localStorage.setItem('smblens.colWidths', JSON.stringify(Object.fromEntries(colWidths)))
+}
+
+function loadColWidths() {
+  const saved = localStorage.getItem('smblens.colWidths')
+  if (saved) {
+    const widths = JSON.parse(saved)
+    for (const [col, width] of Object.entries(widths)) {
+      const th = document.querySelector<HTMLElement>(`th[data-col="${col}"]`)
+      if (th) {
+        th.style.width = `${width}px`
+        colWidths.set(col, width as number)
+      }
+    }
+  }
+}
+
+function renderScopeChips() {
+  scopeChips.innerHTML = Array.from(searchScope).map(c =>
+    `<span class="chip">${c.charAt(0).toUpperCase() + c.slice(1)}</span>`
+  ).join('')
+}
+
+// Events
+serverInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') loadFiles()
+})
+refreshBtn.addEventListener('click', loadFiles)
+autoToggle.addEventListener('change', e => setAutoRefresh((e.target as HTMLInputElement).checked))
+autoSelect.addEventListener('change', e => {
+  autoInterval = parseInt((e.target as HTMLSelectElement).value)
+  if (autoRefresh) setAutoRefresh(true)
+})
+gridBody.addEventListener('click', e => {
+  const check = (e.target as HTMLElement).closest('input.row-check') as HTMLInputElement | null
+  if (check) {
+    const id = parseInt(check.dataset.id!)
+    if (check.checked) selected.add(id)
+    else selected.delete(id)
+    renderGrid()
+  }
+})
 
 searchInput.addEventListener('input', e => {
   clearTimeout(searchTimer!)
@@ -80,7 +484,8 @@ lockedToggle.addEventListener('change', e => {
   renderGrid()
 })
 
-// Scope menu handler
+closeBtn.addEventListener('click', closeSelected)
+
 document.addEventListener('click', e => {
   const scopeCheck = (e.target as HTMLElement).closest('input[data-scope]') as HTMLInputElement | null
   if (scopeCheck) {
@@ -99,13 +504,6 @@ document.addEventListener('click', e => {
   }
 })
 
-function renderScopeChips() {
-  scopeChips.innerHTML = Array.from(searchScope).map(c => 
-    `<span class="chip">${c.charAt(0).toUpperCase() + c.slice(1)}</span>`
-  ).join('')
-}
-
-// Context menu
 function showContextMenu(html: string, anchor: HTMLElement) {
   hideContextMenu()
   const menu = document.createElement('div')
@@ -113,7 +511,7 @@ function showContextMenu(html: string, anchor: HTMLElement) {
   menu.className = 'ctx-menu-wrapper'
   menu.innerHTML = html
   document.body.appendChild(menu)
-  
+
   const rect = anchor.getBoundingClientRect()
   menu.style.left = `${rect.left}px`
   menu.style.top = `${rect.bottom + 4}px`
@@ -125,231 +523,9 @@ function hideContextMenu() {
 }
 
 // Initial render
+loadColWidths()
+initResize()
 renderScopeChips()
-renderGrid()
-
-// Load files
-async function loadFiles() {
-  const srv = serverInput.value.trim()
-  if (!srv) {
-    alert('Enter server name or IP')
-    return
-  }
-  server = srv
-
-  refreshBtn.disabled = true
-  refreshBtn.textContent = 'Loading...'
-
-  try {
-    files = await ListFiles(server)
-    renderGrid()
-    statusCounts.textContent = `${files.length} files`
-    statusUpdated.textContent = `Updated: ${new Date().toLocaleTimeString()}`
-  } catch (err) {
-    alert(`Error: ${err}`)
-  } finally {
-    refreshBtn.disabled = false
-    refreshBtn.textContent = 'Refresh'
-  }
-}
-
-// Render grid
-function renderGrid() {
-  const filtered = getFilteredFiles()
-  const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  
-  gridBody.innerHTML = filtered.map(f => {
-    const checked = selected.has(f.id) ? 'checked' : ''
-    const selClass = selected.has(f.id) ? 'sel' : ''
-    
-    return `
-      <tr class="${selClass}" data-id="${f.id}">
-        <td><input type="checkbox" class="row-check" data-id="${f.id}" ${checked}></td>
-        <td class="mono" title="${escapeHtml(f.path)}">${searchScope.has('path') ? highlightText(f.path, tokens) : escapeHtml(f.path)}</td>
-        <td>${searchScope.has('user') ? highlightText(f.user, tokens) : escapeHtml(f.user)}</td>
-        <td><span class="badge client">${searchScope.has('client') ? highlightText(f.client, tokens) : escapeHtml(f.client)}</span></td>
-        <td><span class="badge ${f.mode === 'Write+Read' ? 'rw' : 'read'}">${searchScope.has('mode') ? highlightText(f.mode, tokens) : escapeHtml(f.mode)}</span></td>
-        <td>${f.locks > 0 ? `<span class="badge locks">${f.locks}</span>` : '0'}</td>
-      </tr>
-    `
-  }).join('')
-  
-  // Update status
-  statusCounts.textContent = `${filtered.length} / ${files.length} files`
-}
-
-function getFilteredFiles(): FileRow[] {
-  const query = searchQuery.trim().toLowerCase()
-  const tokens = query ? query.split(/\s+/) : []
-  
-  return files.filter(f => {
-    if (lockedOnly && f.locks === 0) return false
-    if (tokens.length === 0) return true
-    
-    return tokens.every(token => {
-      for (const col of searchScope) {
-        const text = getCellText(f, col).toLowerCase()
-        if (text.includes(token)) return true
-      }
-      return false
-    })
-  })
-}
-
-function getCellText(f: FileRow, col: string): string {
-  switch (col) {
-    case 'path': return f.path
-    case 'user': return f.user
-    case 'client': return f.client
-    case 'mode': return f.mode
-    case 'locks': return String(f.locks)
-    default: return ''
-  }
-}
-
-function highlightText(text: string, tokens: string[]): string {
-  if (tokens.length === 0) return escapeHtml(text)
-  const lower = text.toLowerCase()
-  let result = ''
-  let pos = 0
-  
-  while (pos < text.length) {
-    let bestIdx = -1
-    let bestToken = ''
-    
-    for (const token of tokens) {
-      const idx = lower.indexOf(token, pos)
-      if (idx >= 0 && (bestIdx < 0 || idx < bestIdx)) {
-        bestIdx = idx
-        bestToken = token
-      }
-    }
-    
-    if (bestIdx < 0) {
-      result += escapeHtml(text.slice(pos))
-      break
-    }
-    
-    result += escapeHtml(text.slice(pos, bestIdx))
-    result += `<mark>${escapeHtml(text.slice(bestIdx, bestIdx + bestToken.length))}</mark>`
-    pos = bestIdx + bestToken.length
-  }
-  
-  return result
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[c]!))
-}
-
-// Auto-refresh toggle
-function setAutoRefresh(on: boolean) {
-  autoRefresh = on
-  if (autoTimer) {
-    clearInterval(autoTimer)
-    autoTimer = null
-  }
-  if (on) {
-    autoTimer = window.setInterval(() => {
-      if (selected.size === 0) loadFiles()
-    }, autoInterval * 1000)
-  }
-}
-
-// Events
-serverInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter') loadFiles()
-})
-refreshBtn.addEventListener('click', loadFiles)
-autoToggle.addEventListener('change', e => setAutoRefresh((e.target as HTMLInputElement).checked))
-autoSelect.addEventListener('change', e => {
-  autoInterval = parseInt((e.target as HTMLSelectElement).value)
-  if (autoRefresh) setAutoRefresh(true)
-})
-gridBody.addEventListener('click', e => {
-  const check = (e.target as HTMLElement).closest('input.row-check') as HTMLInputElement | null
-  if (check) {
-    const id = parseInt(check.dataset.id!)
-    if (check.checked) selected.add(id)
-    else selected.delete(id)
-    renderGrid()
-  }
-})
-
-// Initial render
 renderGrid()
 statusCounts.textContent = '0 files'
 statusUpdated.textContent = 'Updated: never'
-
-// Column resize
-const MIN_COL_WIDTH = 60
-const colWidths = new Map<string, number>()
-
-function initResize() {
-  const ths = document.querySelectorAll<HTMLTableCellElement>('th[data-col]')
-  ths.forEach(th => {
-    const handle = document.createElement('div')
-    handle.className = 'resize-handle'
-    th.appendChild(handle)
-    
-    let startX = 0
-    let startWidth = 0
-    
-    handle.addEventListener('mousedown', e => {
-      e.preventDefault()
-      e.stopPropagation()
-      startX = e.clientX
-      startWidth = th.offsetWidth
-      handle.classList.add('active')
-      
-      const onMouseMove = (e: MouseEvent) => {
-        const newWidth = Math.max(MIN_COL_WIDTH, startWidth + (e.clientX - startX))
-        th.style.width = `${newWidth}px`
-        colWidths.set(th.dataset.col!, newWidth)
-      }
-      
-      const onMouseUp = () => {
-        handle.classList.remove('active')
-        document.removeEventListener('mousemove', onMouseMove)
-        document.removeEventListener('mouseup', onMouseUp)
-        saveColWidths()
-      }
-      
-      document.addEventListener('mousemove', onMouseMove)
-      document.addEventListener('mouseup', onMouseUp)
-    })
-    
-    handle.addEventListener('dblclick', () => {
-      th.style.width = ''
-      colWidths.delete(th.dataset.col!)
-      saveColWidths()
-    })
-  })
-}
-
-function saveColWidths() {
-  localStorage.setItem('smblens.colWidths', JSON.stringify(Object.fromEntries(colWidths)))
-}
-
-function loadColWidths() {
-  const saved = localStorage.getItem('smblens.colWidths')
-  if (saved) {
-    const widths = JSON.parse(saved)
-    for (const [col, width] of Object.entries(widths)) {
-      const th = document.querySelector<HTMLElement>(`th[data-col="${col}"]`)
-      if (th) {
-        th.style.width = `${width}px`
-        colWidths.set(col, width as number)
-      }
-    }
-  }
-}
-
-loadColWidths()
-initResize()
