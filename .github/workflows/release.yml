@@ -26,6 +26,9 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+
       - name: Extract version from tag
         id: version
         shell: pwsh
@@ -47,19 +50,19 @@ jobs:
           name: SMBLens ${{ github.ref_name }}
           body: |
             ## SMBLens ${{ github.ref_name }}
-            
+
             ### Installation
             1. Download `SMBLens.exe` from the assets below
             2. Right-click → "Run as administrator"
             3. Enter your server DNS/IP and click Refresh
-            
+
             ### Requirements
             - Windows 10/11 (amd64)
             - Administrator privileges
             - Admin rights on the target SMB server
-            
+
             ### What's new
-            See [CHANGELOG](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details.
+            See [README](https://github.com/${{ github.repository }}#readme) for features and usage.
           files: build/bin/SMBLens.exe
           draft: false
           prerelease: false
