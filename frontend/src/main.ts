@@ -1,5 +1,6 @@
 import './style.css'
 import { ListFiles, CloseFiles, GetVersion } from '../wailsjs/go/main/App'
+import { t, getLang, setLang } from './i18n'
 
 interface FileRow {
   id: number
@@ -58,6 +59,8 @@ const scopeChips = document.querySelector<HTMLDivElement>('#scopeChips')!
 const lockedToggle = document.querySelector<HTMLInputElement>('#lockedToggle')!
 const appVersion = document.querySelector<HTMLSpanElement>('#appVersion')!
 const themeToggle = document.querySelector<HTMLButtonElement>('#themeToggle')!
+const langToggle = document.querySelector<HTMLButtonElement>('#langToggle')!
+let lastUpdated: string | null = null
 
 // Load files
 async function loadFiles() {
@@ -73,14 +76,14 @@ async function loadFiles() {
 
   try {
     files = await ListFiles(server)
+    lastUpdated = new Date().toLocaleTimeString()
     renderGrid()
-    statusCounts.textContent = `${files.length} files`
-    statusUpdated.textContent = `Updated: ${new Date().toLocaleTimeString()}`
+    statusUpdated.textContent = t('status_updated', { time: lastUpdated })
   } catch (err) {
     alert(`Error: ${err}`)
   } finally {
     refreshBtn.disabled = false
-    refreshBtn.textContent = 'Refresh'
+    refreshBtn.textContent = t('btn_refresh')
   }
 }
 
@@ -99,7 +102,7 @@ async function closeSelected() {
 
   try {
     refreshBtn.disabled = true
-    refreshBtn.textContent = 'Closing...'
+    refreshBtn.textContent = t('closing')
 
     const report = await CloseFiles(server, keys)
     showResultModal(report)
@@ -110,7 +113,7 @@ async function closeSelected() {
     alert(`Error: ${err}`)
   } finally {
     refreshBtn.disabled = false
-    refreshBtn.textContent = 'Refresh'
+    refreshBtn.textContent = t('btn_refresh')
   }
 }
 
@@ -118,75 +121,40 @@ function showConfirmModal(files: FileRow[], userCount: number, totalLocks: numbe
   return new Promise(resolve => {
     const overlay = document.createElement('div')
     overlay.className = 'modal-overlay'
+    const n = files.length
     overlay.innerHTML = `
       <div class="modal">
-        <div class="modal-header">
-          <h3>Close ${files.length} file${files.length !== 1 ? 's' : ''}?</h3>
-        </div>
+        <div class="modal-header"><h3>${t('close_title', { n, files: t('files', { n }) })}</h3></div>
         <div class="modal-body">
           <div class="modal-stats">
-            <div class="stat">
-              <div class="stat-value">${files.length}</div>
-              <div class="stat-label">files</div>
-            </div>
-            <div class="stat">
-              <div class="stat-value">${userCount}</div>
-              <div class="stat-label">users</div>
-            </div>
-            <div class="stat ${totalLocks > 0 ? 'warn' : ''}">
-              <div class="stat-value">${totalLocks}</div>
-              <div class="stat-label">locks</div>
-            </div>
+            <div class="stat"><div class="stat-value">${n}</div><div class="stat-label">${t('stat_files')}</div></div>
+            <div class="stat"><div class="stat-value">${userCount}</div><div class="stat-label">${t('stat_users')}</div></div>
+            <div class="stat ${totalLocks > 0 ? 'warn' : ''}"><div class="stat-value">${totalLocks}</div><div class="stat-label">${t('stat_locks')}</div></div>
           </div>
-          ${totalLocks > 0 ? `
-            <div class="modal-warn">
-              ⚠ Closing files with locks may cause data loss for users.
-            </div>
-          ` : ''}
+          ${totalLocks > 0 ? `<div class="modal-warn">⚠ ${t('warn_locks')}</div>` : ''}
           <div class="modal-file-list">
             ${files.slice(0, 10).map(f => `
               <div class="modal-file">
                 <span class="modal-file-path" title="${escapeHtml(f.path)}">${escapeHtml(f.path)}</span>
                 <span class="modal-file-user">${escapeHtml(f.user)}</span>
-              </div>
-            `).join('')}
-            ${files.length > 10 ? `<div class="modal-file-more">... and ${files.length - 10} more</div>` : ''}
+              </div>`).join('')}
+            ${files.length > 10 ? `<div class="modal-file-more">${t('and_more', { n: files.length - 10 })}</div>` : ''}
           </div>
           <div class="modal-reason">
-            <label>Reason (for journal):</label>
-            <input type="text" id="closeReason" placeholder="e.g. unlock after crash">
+            <label>${t('reason_label')}</label>
+            <input type="text" id="closeReason" placeholder="${t('reason_placeholder')}">
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn" id="cancelClose">Cancel</button>
-          <button class="btn danger" id="confirmClose">Close ${files.length} file${files.length !== 1 ? 's' : ''}</button>
+          <button class="btn" id="cancelClose">${t('btn_cancel')}</button>
+          <button class="btn danger" id="confirmClose">${t('btn_confirm_close', { n, files: t('files', { n }) })}</button>
         </div>
-      </div>
-    `
-
+      </div>`
     document.body.appendChild(overlay)
-
     const reasonInput = overlay.querySelector<HTMLInputElement>('#closeReason')!
-    const cancelBtn = overlay.querySelector<HTMLButtonElement>('#cancelClose')!
-    const confirmBtn = overlay.querySelector<HTMLButtonElement>('#confirmClose')!
-
-    cancelBtn.onclick = () => {
-      overlay.remove()
-      resolve(null)
-    }
-
-    confirmBtn.onclick = () => {
-      overlay.remove()
-      resolve(reasonInput.value.trim())
-    }
-
-    overlay.addEventListener('click', e => {
-      if (e.target === overlay) {
-        overlay.remove()
-        resolve(null)
-      }
-    })
-
+overlay.querySelector<HTMLButtonElement>('#cancelClose')!.onclick = () => { overlay.remove(); resolve(null) }
+overlay.querySelector<HTMLButtonElement>('#confirmClose')!.onclick = () => { overlay.remove(); resolve(reasonInput.value.trim()) }
+    overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); resolve(null) } })
     reasonInput.focus()
   })
 }
@@ -196,27 +164,12 @@ function showResultModal(report: CloseReport) {
   overlay.className = 'modal-overlay'
   overlay.innerHTML = `
     <div class="modal">
-      <div class="modal-header">
-        <h3>Close operation complete</h3>
-      </div>
+      <div class="modal-header"><h3>${t('result_title')}</h3></div>
       <div class="modal-body">
         <div class="modal-stats">
-          <div class="stat ok">
-            <div class="stat-value">${report.closed}</div>
-            <div class="stat-label">closed</div>
-          </div>
-          ${report.failed > 0 ? `
-            <div class="stat err">
-              <div class="stat-value">${report.failed}</div>
-              <div class="stat-label">failed</div>
-            </div>
-          ` : ''}
-          ${report.skipped > 0 ? `
-            <div class="stat warn">
-              <div class="stat-value">${report.skipped}</div>
-              <div class="stat-label">skipped</div>
-            </div>
-          ` : ''}
+          <div class="stat ok"><div class="stat-value">${report.closed}</div><div class="stat-label">${t('stat_closed')}</div></div>
+          ${report.failed > 0 ? `<div class="stat err"><div class="stat-value">${report.failed}</div><div class="stat-label">${t('stat_failed')}</div></div>` : ''}
+          ${report.skipped > 0 ? `<div class="stat warn"><div class="stat-value">${report.skipped}</div><div class="stat-label">${t('stat_skipped')}</div></div>` : ''}
         </div>
         ${report.results.length > 0 ? `
           <div class="modal-result-list">
@@ -226,25 +179,14 @@ function showResultModal(report: CloseReport) {
                 <span class="modal-result-path" title="${escapeHtml(r.path)}">${escapeHtml(r.path)}</span>
                 <span class="modal-result-user">${escapeHtml(r.user)}</span>
                 ${r.error ? `<span class="modal-result-error">${escapeHtml(r.error)}</span>` : ''}
-              </div>
-            `).join('')}
-          </div>
-        ` : ''}
+              </div>`).join('')}
+          </div>` : ''}
       </div>
-      <div class="modal-footer">
-        <button class="btn primary" id="closeResult">OK</button>
-      </div>
-    </div>
-  `
-
+      <div class="modal-footer"><button class="btn primary" id="closeResult">${t('btn_ok')}</button></div>
+    </div>`
   document.body.appendChild(overlay)
-
-  const closeBtn = overlay.querySelector<HTMLButtonElement>('#closeResult')!
-  closeBtn.onclick = () => overlay.remove()
-
-  overlay.addEventListener('click', e => {
-    if (e.target === overlay) overlay.remove()
-  })
+  overlay.querySelector<HTMLButtonElement>('#closeResult')!.onclick = () => overlay.remove()
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
 }
 
 // Render grid
@@ -268,10 +210,15 @@ function renderGrid() {
     `
   }).join('')
 
-  statusCounts.textContent = `${filtered.length} / ${files.length} files`
+  const shown = filtered.length
+  statusCounts.textContent = shown === files.length
+    ? t('status_files', { n: shown, files: t('files', { n: shown }) })
+    : t('status_files_filtered', { shown, total: files.length, files: t('files', { n: files.length }) })
 
   closeBtn.disabled = selected.size === 0
-  closeBtn.textContent = selected.size > 0 ? `Close selected (${selected.size})` : 'Close selected'
+  closeBtn.textContent = selected.size > 0
+    ? t('close_btn', { n: selected.size })
+    : t('btn_close_selected')
 }
 
 function getFilteredFiles(): FileRow[] {
@@ -424,7 +371,7 @@ function loadColWidths() {
 
 function renderScopeChips() {
   scopeChips.innerHTML = Array.from(searchScope).map(c =>
-    `<span class="chip">${c.charAt(0).toUpperCase() + c.slice(1)}</span>`
+    `<span class="chip">${t('scope_' + c)}</span>`
   ).join('')
 }
 
@@ -469,11 +416,11 @@ scopeBtn.addEventListener('click', () => {
   const cols = ['path', 'user', 'client', 'mode', 'locks']
   const html = `
     <div class="ctx-menu">
-      <div class="ctx-title">Search in columns</div>
+      <div class="ctx-title">${t('search_scope_title')}</div>
       ${cols.map(c => `
         <label class="ctx-item">
           <input type="checkbox" data-scope="${c}" ${searchScope.has(c) ? 'checked' : ''}>
-          ${c.charAt(0).toUpperCase() + c.slice(1)}
+          ${t('scope_' + c)}
         </label>
       `).join('')}
     </div>
@@ -571,3 +518,27 @@ themeToggle.addEventListener('click', () => {
 })
 
 loadTheme()
+
+// Language
+function applyLang() {
+  const l = getLang()
+  document.documentElement.lang = l
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n!)
+  })
+  document.querySelectorAll<HTMLInputElement>('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder!)
+  })
+  langToggle.textContent = l.toUpperCase()
+  langToggle.title = t('btn_lang')
+  renderScopeChips()
+  renderGrid()
+  statusUpdated.textContent = lastUpdated ? t('status_updated', { time: lastUpdated }) : t('status_never')
+}
+
+langToggle.addEventListener('click', () => {
+  setLang(getLang() === 'en' ? 'ru' : 'en')
+  applyLang()
+})
+
+applyLang()
