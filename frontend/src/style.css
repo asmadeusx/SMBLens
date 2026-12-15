@@ -513,9 +513,18 @@ body {
   border-top: 1px solid var(--line);
 }
 
-.toolbar .grow {
-  flex: 1;
-  min-width: 200px;
+/* Search field stretches to fill all remaining space */
+.toolbar .field.grow {
+  flex: 1 1 auto;
+  min-width: 120px;
+  max-width: none;   /* override .field { max-width: 340px } */
+}
+
+/* Controls stay compact and pinned to the right */
+.toolbar.row2 > button,
+.toolbar.row2 > label,
+.toolbar.row2 > .scope-chips {
+  flex-shrink: 0;
 }
 
 .scope-chips {
@@ -869,4 +878,43 @@ mark {
 #refreshBtn {
   min-width: 110px;
   justify-content: center;
+}
+
+/* Hotkeys help */
+.hotkeys-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hotkey-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+
+.hotkey-row kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  padding: 4px 10px;
+  background: #f1f5f9;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--line);
+}
+
+body.light .hotkey-row kbd {
+  background: #e2e8f0;
+}
+
+.hotkey-row span {
+  font-size: 13px;
+  color: var(--dim);
 }
