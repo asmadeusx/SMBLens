@@ -31,3 +31,7 @@ Desktop.ini
 
 # roadmap
 roadmap.md
+
+# Wails build artifacts
+build/windows/info.json
+frontend/package.json.md5
