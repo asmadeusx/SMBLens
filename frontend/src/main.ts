@@ -535,6 +535,114 @@ themeToggle.addEventListener('click', () => {
   applyTheme(next)
 })
 
+// Hotkeys
+document.addEventListener('keydown', e => {
+  // Ignore if typing in input
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+    if (e.key === 'Escape') {
+      (e.target as HTMLInputElement).blur()
+      hideContextMenu()
+    }
+    return
+  }
+
+  switch (e.key) {
+    case 'F5':
+      e.preventDefault()
+      loadFiles()
+      break
+
+    case 'f':
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        searchInput.focus()
+        searchInput.select()
+      }
+      break
+
+    case 'Delete':
+      if (selected.size > 0) {
+        e.preventDefault()
+        closeSelected()
+      }
+      break
+
+    case 'a':
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        const filtered = getFilteredFiles()
+        filtered.forEach(f => selected.add(f.id))
+        renderGrid()
+      }
+      break
+
+    case 'Escape':
+      e.preventDefault()
+      // Close any open modals
+      document.querySelectorAll('.modal-overlay').forEach(el => el.remove())
+      hideContextMenu()
+      // Clear search
+      if (searchQuery) {
+        searchInput.value = ''
+        searchQuery = ''
+        searchClear.style.display = 'none'
+        renderGrid()
+      }
+      break
+
+    case '?':
+      e.preventDefault()
+      showHotkeysHelp()
+      break
+  }
+})
+
+function showHotkeysHelp() {
+  const overlay = document.createElement('div')
+  overlay.className = 'modal-overlay'
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h3>${t('hotkeys_title')}</h3>
+      </div>
+      <div class="modal-body">
+        <div class="hotkeys-list">
+          <div class="hotkey-row">
+            <kbd>F5</kbd>
+            <span>${t('hotkey_refresh')}</span>
+          </div>
+          <div class="hotkey-row">
+            <kbd>Ctrl+F</kbd>
+            <span>${t('hotkey_search')}</span>
+          </div>
+          <div class="hotkey-row">
+            <kbd>Delete</kbd>
+            <span>${t('hotkey_close_selected')}</span>
+          </div>
+          <div class="hotkey-row">
+            <kbd>Ctrl+A</kbd>
+            <span>${t('hotkey_select_all')}</span>
+          </div>
+          <div class="hotkey-row">
+            <kbd>Esc</kbd>
+            <span>${t('hotkey_close_modal_clear_search')}</span>
+          </div>
+          <div class="hotkey-row">
+            <kbd>?</kbd>
+            <span>${t('hotkey_show_help')}</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn primary" id="closeHotkeys">${t('btn_ok')}</button>
+      </div>
+    </div>
+  `
+  document.body.appendChild(overlay)
+  overlay.querySelector<HTMLButtonElement>('#closeHotkeys')!.onclick = () => overlay.remove()
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
+}
+
 loadTheme()
 
 // Language
