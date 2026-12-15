@@ -32,6 +32,13 @@ const DICT: Record<Lang, Record<string, string>> = {
     btn_export: 'Export CSV',
     export_ok: 'Exported {n} rows to:\n{path}',
     export_none: 'Nothing to export',
+    hotkeys_title: 'Keyboard shortcuts',
+    hotkey_refresh: 'Refresh file list',
+    hotkey_search: 'Focus search',
+    hotkey_close_selected: 'Close selected files',
+    hotkey_select_all: 'Select all visible',
+    hotkey_close_modal_clear_search: 'Close modal / clear search',
+    hotkey_show_help: 'Show this help',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -65,6 +72,13 @@ const DICT: Record<Lang, Record<string, string>> = {
     btn_export: 'Экспорт CSV',
     export_ok: 'Экспортировано {n} строк в:\n{path}',
     export_none: 'Нечего экспортировать',
+    hotkeys_title: 'Горячие клавиши',
+    hotkey_refresh: 'Обновить список файлов',
+    hotkey_search: 'Фокус на поиск',
+    hotkey_close_selected: 'Закрыть выбранные файлы',
+    hotkey_select_all: 'Выбрать все видимые',
+    hotkey_close_modal_clear_search: 'Закрыть модалку / сбросить поиск',
+    hotkey_show_help: 'Показать эту справку',
   }
 }
 
