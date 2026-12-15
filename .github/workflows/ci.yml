@@ -27,7 +27,7 @@ jobs:
       - name: Test
         run: go test ./...
       - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.1
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
       - name: Build
         run: wails build
       - uses: actions/upload-artifact@v4
