@@ -1,8 +1,6 @@
 import './style.css'
 import { ListFiles, CloseFiles, GetVersion } from '../wailsjs/go/main/App'
 
-type Theme = 'dark' | 'light' | 'system'
-
 interface FileRow {
   id: number
   path: string
@@ -539,38 +537,37 @@ GetVersion().then(v => {
 }).catch(() => {
   appVersion.textContent = 'v?'
 })
+
 // Theme management
-function getSystemTheme(): 'dark' | 'light' {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+type Theme = 'dark' | 'light'
+
+const THEME_ICONS: Record<Theme, string> = {
+  dark:  '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  light: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
+}
+
+const THEME_LABEL: Record<Theme, string> = {
+  dark:  'Theme: Dark',
+  light: 'Theme: Light'
 }
 
 function applyTheme(theme: Theme) {
-  const effective = theme === 'system' ? getSystemTheme() : theme
-  if (effective === 'light') {
-    document.body.classList.add('light')
-  } else {
-    document.body.classList.remove('light')
-  }
-  localStorage.setItem('smblens.theme', theme)
+  const effective = theme || 'dark'
+  document.body.classList.toggle('light', effective === 'light')
+  localStorage.setItem('smblens.theme', effective)
+  themeToggle.innerHTML = THEME_ICONS[effective]
+  themeToggle.title = THEME_LABEL[effective]
 }
 
 function loadTheme() {
   const saved = localStorage.getItem('smblens.theme') as Theme | null
-  applyTheme(saved || 'system')
+  applyTheme(saved || 'dark')
 }
 
 themeToggle.addEventListener('click', () => {
-  const current = localStorage.getItem('smblens.theme') as Theme || 'system'
-  const next: Theme = current === 'dark' ? 'light' : current === 'light' ? 'system' : 'dark'
+  const current = (localStorage.getItem('smblens.theme') as Theme) || 'dark'
+  const next: Theme = current === 'dark' ? 'light' : 'dark'
   applyTheme(next)
-})
-
-// Listen for system theme changes
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  const current = localStorage.getItem('smblens.theme') as Theme || 'system'
-  if (current === 'system') {
-    applyTheme('system')
-  }
 })
 
 loadTheme()

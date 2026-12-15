@@ -784,3 +784,9 @@ mark {
   width: 18px;
   height: 18px;
 }
+
+/* Prevent layout shift when Refresh button text changes */
+#refreshBtn {
+  min-width: 110px;
+  justify-content: center;
+}
