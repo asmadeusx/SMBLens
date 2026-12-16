@@ -96,8 +96,9 @@
           <article class="card reveal"><h3>Bulk close</h3><p>Select several files, confirm with stats and an optional reason for audit.</p></article>
           <article class="card reveal"><h3>Custom columns</h3><p>Drag borders, double-click to reset, widths persist across sessions.</p></article>
           <article class="card reveal"><h3>Themes &amp; language</h3><p>Light / dark, RU / EN with correct pluralization. Choices are remembered.</p></article>
-          <article class="card reveal"><h3>CSV export</h3><p>Current filtered view as UTF-8 with BOM — opens in Excel without fuss.</p></article>
+          <article class="card reveal"><h3>CSV and JSON export</h3><p>Filtered view in UTF-8 with BOM. The operation journal exports to CSV and JSON.</p></article>
           <article class="card reveal"><h3>Shortcuts</h3><p>F5, Ctrl+F, Delete, Ctrl+A, Esc, ? — all within reach.</p></article>
+          <article class="card reveal"><h3>Operation journal</h3><p>Every close lands in SQLite next to the exe: who, when, what and why. In-app viewer, CSV/JSON export, 30-day auto-purge.</p></article>
         </div>
       </div>
     </section>
@@ -107,7 +108,7 @@
         <div class="reveal">
           <h2>Close without surprises</h2>
           <p>Every close passes revalidation: the tool re-enumerates and matches the key (ID + path + user). If the file already released or changed, it's marked skipped and left untouched.</p>
-          <p>The confirmation shows counters: files, users and locks affected. The "Reason" field is reserved for the upcoming operations journal.</p>
+          <p>The confirmation shows counters: files, users and locks affected. The "Reason" field is written to the operation journal — stored in SQLite next to the exe.</p>
         </div>
         <div class="reveal shots">
           <img src="img/modal_confirm.png" alt="Close confirmation modal with counters and lock warning">

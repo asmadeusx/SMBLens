@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-16
+
+### Added
+- Journal auto-purge: entries older than 30 days are removed on startup
+- Operation journal documented in README (RU/EN) and on the landing page
+
+### Changed
+- Landing: reason field documented as written to the operation journal (no longer "future")
+
 ## [1.0.2] - 2026-12-16
 
 ### Added

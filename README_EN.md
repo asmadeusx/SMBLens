@@ -19,6 +19,26 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 - **CSV export** — export filtered view with UTF-8 BOM (Excel-compatible)
 - **Keyboard shortcuts** — F5, Ctrl+F, Delete, Ctrl+A, Esc, ?
 - **Portable** — single exe, no installation required
+- **Operation journal** — SQLite next to the exe, in-app viewer, CSV/JSON export, 30-day auto-purge
+
+
+## Operation journal
+
+Every close operation is recorded:
+
+- **Storage** — SQLite database `smblens_journal.db` in the same folder as `SMBLens.exe`:
+  the journal travels with the program. While running, `-wal`/`-shm` sidecar files may appear
+  next to it; they disappear on clean exit.
+- **Record** — timestamp (UTC), server, operator, reason, counters
+  (attempted / closed / failed / skipped) and per-file details: ID, path, user, locks, status, error.
+  Skipped (gone / stale) files are recorded too.
+- **Viewer** — the "Journal" toolbar button: statistics, server filter,
+  click an entry to expand per-file details.
+- **Export** — CSV (UTF-8 BOM, Excel-friendly) and JSON.
+- **Auto-purge** — entries older than 30 days are deleted on startup.
+- **Migration** — on first run, legacy `%LOCALAPPDATA%\SMBLens\journal.jsonl` entries are imported
+  automatically; the source file is kept as `journal.jsonl.migrated`.
+- A journal write error never aborts file closing and is shown in the result dialog.
 
 ## Requirements
 

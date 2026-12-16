@@ -64,6 +64,24 @@ CREATE TABLE IF NOT EXISTS journal_entries (
 CREATE INDEX IF NOT EXISTS idx_journal_server ON journal_entries(server);
 `
 
+// RetentionDays is how long journal entries are kept.
+const RetentionDays = 30
+
+// Purge deletes entries older than RetentionDays.
+// ts is fixed-format RFC3339 UTC, so lexicographic comparison == chronological.
+func Purge() (int64, error) {
+	if db == nil {
+		return 0, fmt.Errorf("journal: not initialized")
+	}
+	cutoff := time.Now().UTC().AddDate(0, 0, -RetentionDays).Format(time.RFC3339)
+	res, err := db.Exec(`DELETE FROM journal_entries WHERE ts < ?`, cutoff)
+	if err != nil {
+		return 0, fmt.Errorf("journal: purge: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
+}
+
 // GetPath returns the active database file path (empty until InitDB succeeds).
 func GetPath() string { return dbPath }
 
@@ -89,6 +107,9 @@ func InitDB() error {
 			continue
 		}
 		migrateLegacyJSONL()
+		if _, err := Purge(); err != nil {
+			fmt.Fprintf(os.Stderr, "journal purge error: %v\n", err)
+		}
 		return nil
 	}
 	return fmt.Errorf("journal: init failed: %w", lastErr)
