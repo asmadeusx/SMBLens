@@ -929,3 +929,167 @@ body.light .hotkey-row kbd {
   font-size: 13px;
   color: var(--dim);
 }
+
+/* Journal modal */
+.journal-modal {
+  width: min(720px, 100%);
+  max-height: 86vh;
+}
+
+.journal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.journal-stats {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.journal-list {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  max-height: 400px;
+  overflow: auto;
+}
+
+.journal-entry {
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  transition: background .15s;
+}
+
+.journal-entry:last-child {
+  border-bottom: none;
+}
+
+.journal-entry:hover {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.journal-entry-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.journal-entry-time {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--faint);
+  min-width: 140px;
+}
+
+.journal-entry-server {
+  font-weight: 700;
+  min-width: 100px;
+}
+
+.journal-entry-reason {
+  flex: 1;
+  color: var(--dim);
+  font-style: italic;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.journal-entry-counts {
+  display: flex;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.journal-entry-counts .ok { color: var(--ok); }
+.journal-entry-counts .err { color: var(--danger); }
+.journal-entry-counts .warn { color: var(--warn); }
+
+.journal-entry-details {
+  display: none;
+  padding: 8px 12px 12px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.journal-entry.expanded .journal-entry-details {
+  display: block;
+}
+
+.journal-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  font-size: 12px;
+}
+
+.journal-item-icon {
+  font-weight: 800;
+  width: 16px;
+  text-align: center;
+}
+
+.journal-item-icon.ok { color: var(--ok); }
+.journal-item-icon.err { color: var(--danger); }
+.journal-item-icon.warn { color: var(--warn); }
+
+.journal-item-path {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 11.3px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.journal-item-user {
+  color: var(--dim);
+  min-width: 80px;
+}
+
+.journal-item-error {
+  color: var(--danger);
+  font-size: 11px;
+}
+
+.journal-filter {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.journal-filter label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim);
+}
+
+.journal-filter select {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 10px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.journal-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--faint);
+  font-size: 14px;
+}
+
+.journal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}

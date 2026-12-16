@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/user"
@@ -19,7 +20,8 @@ import (
 
 // App struct
 type App struct {
-	ctx context.Context
+	ctx        context.Context
+	journalErr error
 }
 
 // NewApp creates a new App application struct
@@ -30,6 +32,10 @@ func NewApp() *App {
 // startup is called when the app starts
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	if err := journal.InitDB(); err != nil {
+		a.journalErr = err
+		fmt.Fprintf(os.Stderr, "journal init error: %v\n", err)
+	}
 }
 
 // FileRow represents an open file for the frontend
@@ -61,10 +67,11 @@ type CloseResult struct {
 
 // CloseReport represents the overall result of a close operation
 type CloseReport struct {
-	Closed  int           `json:"closed"`
-	Failed  int           `json:"failed"`
-	Skipped int           `json:"skipped"`
-	Results []CloseResult `json:"results"`
+	Closed       int           `json:"closed"`
+	Failed       int           `json:"failed"`
+	Skipped      int           `json:"skipped"`
+	Results      []CloseResult `json:"results"`
+	JournalError string        `json:"journal_error,omitempty"`
 }
 
 // ListFiles returns all open files from the specified server
@@ -133,16 +140,23 @@ func (a *App) CloseFiles(server string, keys []FileKeyJSON, reason string) (Clos
 
 	report.Skipped = len(plan.Gone) + len(plan.Stale)
 
-	// Write to journal
-	journalItems := make([]journal.Item, len(report.Results))
-	for i, r := range report.Results {
-		journalItems[i] = journal.Item{
-			ID:     r.ID,
-			Path:   r.Path,
-			User:   r.User,
-			Status: r.Status,
-			Error:  r.Error,
-		}
+	// Write to journal: closed/failed results + skipped items for a full audit trail
+	locksByID := make(map[uint32]int, len(plan.Ready))
+	for _, f := range plan.Ready {
+		locksByID[f.Key.ID] = int(f.Locks)
+	}
+	journalItems := make([]journal.Item, 0, len(report.Results)+report.Skipped)
+	for _, r := range report.Results {
+		journalItems = append(journalItems, journal.Item{
+			ID: r.ID, Path: r.Path, User: r.User,
+			Locks: locksByID[r.ID], Status: r.Status, Error: r.Error,
+		})
+	}
+	for _, k := range plan.Gone {
+		journalItems = append(journalItems, journal.Item{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
+	}
+	for _, k := range plan.Stale {
+		journalItems = append(journalItems, journal.Item{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
 	}
 
 	journalEntry := journal.Entry{
@@ -157,7 +171,7 @@ func (a *App) CloseFiles(server string, keys []FileKeyJSON, reason string) (Clos
 	}
 
 	if err := journal.Append(journalEntry); err != nil {
-		// Log error but don't fail the close operation
+		report.JournalError = err.Error() // visible in the result modal
 		fmt.Fprintf(os.Stderr, "journal append error: %v\n", err)
 	}
 
@@ -241,45 +255,35 @@ type JournalStats struct {
 
 // GetJournalEntries returns the last N journal entries, optionally filtered by server
 func (a *App) GetJournalEntries(server string, limit int) ([]JournalEntry, error) {
+	if a.journalErr != nil {
+		return nil, a.journalErr
+	}
 	var entries []journal.Entry
 	var err error
-
 	if server != "" {
 		entries, err = journal.ReadEntriesByServer(server, limit)
 	} else {
 		entries, err = journal.ReadEntries(limit)
 	}
-
 	if err != nil {
 		return nil, err
 	}
 
-	result := make([]JournalEntry, len(entries))
-	for i, e := range entries {
+	result := make([]JournalEntry, 0, len(entries))
+	for _, e := range entries {
 		items := make([]JournalItem, 0, len(e.Items))
-		for j, item := range e.Items {
-			items[j] = JournalItem{
-				ID:     item.ID,
-				Path:   item.Path,
-				User:   item.User,
-				Locks:  item.Locks,
-				Status: item.Status,
-				Error:  item.Error,
-			}
+		for _, item := range e.Items {
+			items = append(items, JournalItem{
+				ID: item.ID, Path: item.Path, User: item.User,
+				Locks: item.Locks, Status: item.Status, Error: item.Error,
+			})
 		}
-		result[i] = JournalEntry{
-			Timestamp: e.Timestamp,
-			Server:    e.Server,
-			Operator:  e.Operator,
-			Reason:    e.Reason,
-			Attempted: e.Attempted,
-			Closed:    e.Closed,
-			Failed:    e.Failed,
-			Skipped:   e.Skipped,
-			Items:     items,
-		}
+		result = append(result, JournalEntry{
+			Timestamp: e.Timestamp, Server: e.Server, Operator: e.Operator,
+			Reason: e.Reason, Attempted: e.Attempted, Closed: e.Closed,
+			Failed: e.Failed, Skipped: e.Skipped, Items: items,
+		})
 	}
-
 	return result, nil
 }
 
@@ -354,4 +358,31 @@ func getOperator() string {
 		return "unknown"
 	}
 	return u.Username
+}
+
+// ExportJournalJSON shows a save dialog and writes journal entries as pretty JSON.
+func (a *App) ExportJournalJSON(server string) (string, error) {
+	entries, err := journal.ReadEntriesByServer(server, 0)
+	if err != nil {
+		return "", err
+	}
+	if len(entries) == 0 {
+		return "", nil
+	}
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "Export Journal JSON",
+		DefaultFilename: fmt.Sprintf("smblens_journal_%s.json", time.Now().Format("2006-01-02_15-04")),
+		Filters:         []runtime.FileFilter{{DisplayName: "JSON files", Pattern: "*.json"}},
+	})
+	if err != nil || path == "" {
+		return "", err
+	}
+	data, err := json.MarshalIndent(entries, "", "  ")
+	if err != nil {
+		return "", fmt.Errorf("marshal json: %w", err)
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return "", err
+	}
+	return path, nil
 }

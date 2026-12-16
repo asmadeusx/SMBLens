@@ -35,3 +35,8 @@ roadmap.md
 # Wails build artifacts
 build/windows/info.json
 frontend/package.json.md5
+
+# journal database (portable, lives next to exe)
+*.db
+*.db-wal
+*.db-shm

@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"embed"
+	"smblens/internal/journal"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -25,6 +27,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 10, G: 15, B: 30, A: 255},
 		OnStartup:        app.startup,
 		Bind:             []interface{}{app},
+		OnShutdown:       func(ctx context.Context) { journal.Close() },
 	})
 	if err != nil {
 		println("Error:", err.Error())

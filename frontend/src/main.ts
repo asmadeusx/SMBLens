@@ -1,5 +1,5 @@
 import './style.css'
-import { ListFiles, CloseFiles, GetVersion, ExportCSV, GetJournalEntries, GetJournalStats, ExportJournalCSV } from '../wailsjs/go/main/App'
+import { ListFiles, CloseFiles, GetVersion, ExportCSV, GetJournalEntries, GetJournalStats, ExportJournalCSV, ExportJournalJSON } from '../wailsjs/go/main/App'
 import { t, getLang, setLang } from './i18n'
 
 
@@ -26,6 +26,7 @@ interface CloseReport {
   failed: number
   skipped: number
   results: CloseResult[]
+  journal_error?: string
 }
 
 // State
@@ -175,6 +176,7 @@ function showResultModal(report: CloseReport) {
           ${report.failed > 0 ? `<div class="stat err"><div class="stat-value">${report.failed}</div><div class="stat-label">${t('stat_failed')}</div></div>` : ''}
           ${report.skipped > 0 ? `<div class="stat warn"><div class="stat-value">${report.skipped}</div><div class="stat-label">${t('stat_skipped')}</div></div>` : ''}
         </div>
+        ${report.journal_error ? `<div class="modal-warn">⚠ ${t('journal_write_error')}: ${escapeHtml(report.journal_error)}</div>` : ''}
         ${(report.results?.length ?? 0) > 0 ? `
           <div class="modal-result-list">
             ${(report.results ?? []).map(r => `
@@ -516,7 +518,8 @@ async function showJournal() {
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn primary" id="closeJournal">${t('btn_ok')}</button>
+        <button class="btn" id="journalExportCsv">${t('journal_export_csv')}</button>
+        <button class="btn" id="journalExportJson">${t('journal_export_json')}</button>
       </div>
     </div>
   `
@@ -549,8 +552,8 @@ async function showJournal() {
     await loadJournalEntries(server, overlay)
   })
 
-  // Export
-  overlay.querySelector<HTMLButtonElement>('#journalExportBtn')!.onclick = async () => {
+  // Export (CSV / JSON)
+  const exportJournal = async (format: 'csv' | 'json') => {
     const server = serverFilter.value
     const entries = await GetJournalEntries(server, 0)
     if (entries.length === 0) {
@@ -558,14 +561,14 @@ async function showJournal() {
       return
     }
     try {
-      const path = await ExportJournalCSV(server)
-      if (path) {
-        alert(t('journal_export_ok', { path }))
-      }
+      const path = format === 'csv' ? await ExportJournalCSV(server) : await ExportJournalJSON(server)
+      if (path) alert(t('journal_export_ok', { path }))
     } catch (err) {
       alert(`Error: ${err}`)
     }
   }
+  overlay.querySelector<HTMLButtonElement>('#journalExportCsv')!.onclick = () => exportJournal('csv')
+  overlay.querySelector<HTMLButtonElement>('#journalExportJson')!.onclick = () => exportJournal('json')
 }
 
 async function loadJournalEntries(server: string, overlay: HTMLElement) {

@@ -2,11 +2,14 @@ package journal
 
 import (
 	"bufio"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"time"
+
+	_ "modernc.org/sqlite"
 )
 
 // Entry represents a single journal record
@@ -28,7 +31,7 @@ type Item struct {
 	Path   string `json:"path"`
 	User   string `json:"user"`
 	Locks  int    `json:"locks"`
-	Status string `json:"status"` // "closed", "failed", "skipped"
+	Status string `json:"status"` // "closed" | "failed" | "skipped"
 	Error  string `json:"error,omitempty"`
 }
 
@@ -40,110 +43,222 @@ type Stats struct {
 	TotalSkipped int `json:"total_skipped"`
 }
 
-// GetPath returns the journal file path
-func GetPath() string {
-	appData := os.Getenv("LOCALAPPDATA")
-	if appData == "" {
-		appData = os.TempDir()
+var (
+	db     *sql.DB
+	dbPath string
+)
+
+const schema = `
+CREATE TABLE IF NOT EXISTS journal_entries (
+	id        INTEGER PRIMARY KEY AUTOINCREMENT,
+	ts        TEXT    NOT NULL,
+	server    TEXT    NOT NULL,
+	operator  TEXT    NOT NULL,
+	reason    TEXT    NOT NULL DEFAULT '',
+	attempted INTEGER NOT NULL,
+	closed    INTEGER NOT NULL,
+	failed    INTEGER NOT NULL,
+	skipped   INTEGER NOT NULL,
+	items     TEXT    NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS idx_journal_server ON journal_entries(server);
+`
+
+// GetPath returns the active database file path (empty until InitDB succeeds).
+func GetPath() string { return dbPath }
+
+// InitDB opens (or creates) the SQLite journal next to SMBLens.exe.
+// Falls back to %LOCALAPPDATA%\SMBLens only if the exe folder is unusable
+// (e.g. read-only media). On first run it imports the legacy journal.jsonl.
+func InitDB() error {
+	var dirs []string
+	if ex, err := os.Executable(); err == nil {
+		dirs = append(dirs, filepath.Dir(ex))
 	}
-	dir := filepath.Join(appData, "SMBLens")
-	os.MkdirAll(dir, 0755)
-	return filepath.Join(dir, "journal.jsonl")
+	if la := os.Getenv("LOCALAPPDATA"); la != "" {
+		dirs = append(dirs, filepath.Join(la, "SMBLens"))
+	}
+	if len(dirs) == 0 {
+		dirs = append(dirs, os.TempDir())
+	}
+
+	var lastErr error
+	for _, dir := range dirs {
+		if err := openAt(dir); err != nil {
+			lastErr = err
+			continue
+		}
+		migrateLegacyJSONL()
+		return nil
+	}
+	return fmt.Errorf("journal: init failed: %w", lastErr)
 }
 
-// Append adds a new entry to the journal
-func Append(entry Entry) error {
-	entry.Timestamp = time.Now().UTC().Format(time.RFC3339)
-
-	f, err := os.OpenFile(GetPath(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+func openAt(dir string) error {
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	p := filepath.Join(dir, "smblens_journal.db")
+	d, err := sql.Open("sqlite", p)
 	if err != nil {
-		return fmt.Errorf("open journal: %w", err)
+		return err
 	}
-	defer f.Close()
-
-	data, err := json.Marshal(entry)
-	if err != nil {
-		return fmt.Errorf("marshal entry: %w", err)
+	// Single connection: no SQLITE_BUSY contention for a desktop app.
+	d.SetMaxOpenConns(1)
+	if _, err := d.Exec(`PRAGMA journal_mode=WAL;`); err != nil {
+		d.Close()
+		return err
 	}
-
-	if _, err := f.Write(append(data, '\n')); err != nil {
-		return fmt.Errorf("write entry: %w", err)
+	if _, err := d.Exec(schema); err != nil {
+		d.Close()
+		return err
 	}
-
+	db, dbPath = d, p
 	return nil
 }
 
-// ReadEntries reads the last N entries from the journal
-func ReadEntries(limit int) ([]Entry, error) {
-	path := GetPath()
-	f, err := os.Open(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return []Entry{}, nil
-		}
-		return nil, fmt.Errorf("open journal: %w", err)
+// Close checkpoints WAL and closes the database (call on app shutdown).
+func Close() {
+	if db != nil {
+		db.Close()
+		db = nil
 	}
-	defer f.Close()
-
-	var entries []Entry
-	scanner := bufio.NewScanner(f)
-	scanner.Buffer(make([]byte, 1024*1024), 1024*1024) // 1MB buffer for large lines
-
-	for scanner.Scan() {
-		var entry Entry
-		if err := json.Unmarshal(scanner.Bytes(), &entry); err != nil {
-			continue // skip malformed lines
-		}
-		entries = append(entries, entry)
-	}
-
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("read journal: %w", err)
-	}
-
-	// Return last N entries
-	if limit > 0 && len(entries) > limit {
-		entries = entries[len(entries)-limit:]
-	}
-
-	return entries, nil
 }
 
-// ReadEntriesByServer reads entries for a specific server
+// Append adds one operation record. A single INSERT is atomic;
+// WAL + synchronous=FULL guarantees it is on disk when Append returns.
+func Append(entry Entry) error {
+	if db == nil {
+		return fmt.Errorf("journal: not initialized")
+	}
+	entry.Timestamp = time.Now().UTC().Format(time.RFC3339)
+	if entry.Items == nil {
+		entry.Items = []Item{}
+	}
+	itemsJSON, err := json.Marshal(entry.Items)
+	if err != nil {
+		return fmt.Errorf("journal: marshal items: %w", err)
+	}
+	_, err = db.Exec(
+		`INSERT INTO journal_entries (ts, server, operator, reason, attempted, closed, failed, skipped, items)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		entry.Timestamp, entry.Server, entry.Operator, entry.Reason,
+		entry.Attempted, entry.Closed, entry.Failed, entry.Skipped, string(itemsJSON))
+	if err != nil {
+		return fmt.Errorf("journal: insert: %w", err)
+	}
+	return nil
+}
+
+// ReadEntries returns the last N entries (newest first); limit <= 0 means all.
+func ReadEntries(limit int) ([]Entry, error) { return queryEntries("", limit) }
+
+// ReadEntriesByServer filters by server (case-insensitive); limit <= 0 means all.
 func ReadEntriesByServer(server string, limit int) ([]Entry, error) {
-	all, err := ReadEntries(0)
-	if err != nil {
-		return nil, err
-	}
-
-	var filtered []Entry
-	for _, e := range all {
-		if e.Server == server {
-			filtered = append(filtered, e)
-		}
-	}
-
-	if limit > 0 && len(filtered) > limit {
-		filtered = filtered[len(filtered)-limit:]
-	}
-
-	return filtered, nil
+	return queryEntries(server, limit)
 }
 
-// GetStats returns journal statistics
-func GetStats() (Stats, error) {
-	entries, err := ReadEntries(0)
+func queryEntries(server string, limit int) ([]Entry, error) {
+	if db == nil {
+		return nil, fmt.Errorf("journal: not initialized")
+	}
+	q := `SELECT ts, server, operator, reason, attempted, closed, failed, skipped, items FROM journal_entries`
+	var args []any
+	if server != "" {
+		q += ` WHERE server = ? COLLATE NOCASE`
+		args = append(args, server)
+	}
+	q += ` ORDER BY id DESC`
+	if limit > 0 {
+		q += ` LIMIT ?`
+		args = append(args, limit)
+	}
+
+	rows, err := db.Query(q, args...)
 	if err != nil {
-		return Stats{}, err
+		return nil, fmt.Errorf("journal: query: %w", err)
 	}
+	defer rows.Close()
 
-	var stats Stats
-	stats.TotalOps = len(entries)
+	entries := make([]Entry, 0)
+	for rows.Next() {
+		var e Entry
+		var itemsJSON string
+		if err := rows.Scan(&e.Timestamp, &e.Server, &e.Operator, &e.Reason,
+			&e.Attempted, &e.Closed, &e.Failed, &e.Skipped, &itemsJSON); err != nil {
+			return nil, fmt.Errorf("journal: scan: %w", err)
+		}
+		e.Items = []Item{}
+		_ = json.Unmarshal([]byte(itemsJSON), &e.Items) // tolerate malformed items
+		entries = append(entries, e)
+	}
+	return entries, rows.Err()
+}
+
+// GetStats returns aggregate counters over the whole journal.
+func GetStats() (Stats, error) {
+	if db == nil {
+		return Stats{}, fmt.Errorf("journal: not initialized")
+	}
+	var s Stats
+	err := db.QueryRow(`
+		SELECT COUNT(*), COALESCE(SUM(closed),0), COALESCE(SUM(failed),0), COALESCE(SUM(skipped),0)
+		FROM journal_entries`).Scan(&s.TotalOps, &s.TotalClosed, &s.TotalFailed, &s.TotalSkipped)
+	if err != nil {
+		return Stats{}, fmt.Errorf("journal: stats: %w", err)
+	}
+	return s, nil
+}
+
+// migrateLegacyJSONL imports %LOCALAPPDATA%\SMBLens\journal.jsonl once,
+// into an empty database, then renames the old file to *.migrated (kept, not deleted).
+func migrateLegacyJSONL() {
+	la := os.Getenv("LOCALAPPDATA")
+	if la == "" {
+		return
+	}
+	old := filepath.Join(la, "SMBLens", "journal.jsonl")
+	f, err := os.Open(old)
+	if err != nil {
+		return
+	}
+	var entries []Entry
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 1024*1024), 1024*1024)
+	for sc.Scan() {
+		var e Entry
+		if json.Unmarshal(sc.Bytes(), &e) == nil {
+			entries = append(entries, e)
+		}
+	}
+	f.Close() // close before rename (Windows)
+
+	var n int64
+	if err := db.QueryRow(`SELECT COUNT(*) FROM journal_entries`).Scan(&n); err != nil || n > 0 {
+		return
+	}
+	tx, err := db.Begin()
+	if err != nil {
+		return
+	}
+	defer tx.Rollback()
 	for _, e := range entries {
-		stats.TotalClosed += e.Closed
-		stats.TotalFailed += e.Failed
-		stats.TotalSkipped += e.Skipped
+		if e.Timestamp == "" {
+			e.Timestamp = time.Now().UTC().Format(time.RFC3339)
+		}
+		if e.Items == nil {
+			e.Items = []Item{}
+		}
+		itemsJSON, _ := json.Marshal(e.Items)
+		if _, err := tx.Exec(
+			`INSERT INTO journal_entries (ts, server, operator, reason, attempted, closed, failed, skipped, items)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			e.Timestamp, e.Server, e.Operator, e.Reason,
+			e.Attempted, e.Closed, e.Failed, e.Skipped, string(itemsJSON)); err != nil {
+			return
+		}
 	}
-
-	return stats, nil
+	if tx.Commit() == nil {
+		os.Rename(old, old+".migrated")
+	}
 }
