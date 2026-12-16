@@ -1121,6 +1121,10 @@ body.light .hotkey-row kbd {
   vertical-align: middle;
 }
 
+.update-badge[hidden] {
+  display: none;
+}
+
 .update-badge.ok {
   background: rgba(148, 163, 184, 0.15);
   color: var(--dim);
