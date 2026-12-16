@@ -107,7 +107,7 @@ async function closeSelected() {
     refreshBtn.disabled = true
     refreshBtn.textContent = t('closing')
 
-    const report = await CloseFiles(server, keys)
+    const report = await CloseFiles(server, keys, reason)
     showResultModal(report)
 
     selected.clear()

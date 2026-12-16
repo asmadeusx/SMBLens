@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/user"
 	"strconv"
 	"strings"
 	"time"
 
+	"smblens/internal/journal"
 	"smblens/internal/netapi"
 	"smblens/internal/smb"
 	"smblens/internal/version"
@@ -90,9 +92,8 @@ func (a *App) ListFiles(server string) ([]FileRow, error) {
 	return rows, nil
 }
 
-// CloseFiles closes selected files with revalidation against a fresh snapshot.
-// Takes JSON-safe keys from the frontend, converts to smb.FileKey internally.
-func (a *App) CloseFiles(server string, keys []FileKeyJSON) (CloseReport, error) {
+// CloseFiles closes selected files with revalidation and logs to journal
+func (a *App) CloseFiles(server string, keys []FileKeyJSON, reason string) (CloseReport, error) {
 	report := CloseReport{}
 
 	smbKeys := make([]smb.FileKey, len(keys))
@@ -130,8 +131,35 @@ func (a *App) CloseFiles(server string, keys []FileKeyJSON) (CloseReport, error)
 		report.Results = append(report.Results, cr)
 	}
 
-	// Gone + Stale were revalidated out and never executed
 	report.Skipped = len(plan.Gone) + len(plan.Stale)
+
+	// Write to journal
+	journalItems := make([]journal.Item, len(report.Results))
+	for i, r := range report.Results {
+		journalItems[i] = journal.Item{
+			ID:     r.ID,
+			Path:   r.Path,
+			User:   r.User,
+			Status: r.Status,
+			Error:  r.Error,
+		}
+	}
+
+	journalEntry := journal.Entry{
+		Server:    server,
+		Operator:  getOperator(),
+		Reason:    reason,
+		Attempted: len(keys),
+		Closed:    report.Closed,
+		Failed:    report.Failed,
+		Skipped:   report.Skipped,
+		Items:     journalItems,
+	}
+
+	if err := journal.Append(journalEntry); err != nil {
+		// Log error but don't fail the close operation
+		fmt.Fprintf(os.Stderr, "journal append error: %v\n", err)
+	}
 
 	return report, nil
 }
@@ -178,4 +206,102 @@ func csvJoin(fields []string) string {
 		out[i] = f
 	}
 	return strings.Join(out, ",") + "\r\n"
+}
+
+// JournalEntry is the frontend-safe counterpart of journal.Entry
+type JournalEntry struct {
+	Timestamp string        `json:"ts"`
+	Server    string        `json:"server"`
+	Operator  string        `json:"operator"`
+	Reason    string        `json:"reason,omitempty"`
+	Attempted int           `json:"attempted"`
+	Closed    int           `json:"closed"`
+	Failed    int           `json:"failed"`
+	Skipped   int           `json:"skipped"`
+	Items     []JournalItem `json:"items"`
+}
+
+// JournalItem is the frontend-safe counterpart of journal.Item
+type JournalItem struct {
+	ID     uint32 `json:"id"`
+	Path   string `json:"path"`
+	User   string `json:"user"`
+	Locks  int    `json:"locks"`
+	Status string `json:"status"`
+	Error  string `json:"error,omitempty"`
+}
+
+// JournalStats is the frontend-safe counterpart of journal.Stats
+type JournalStats struct {
+	TotalOps     int `json:"total_ops"`
+	TotalClosed  int `json:"total_closed"`
+	TotalFailed  int `json:"total_failed"`
+	TotalSkipped int `json:"total_skipped"`
+}
+
+// GetJournalEntries returns the last N journal entries, optionally filtered by server
+func (a *App) GetJournalEntries(server string, limit int) ([]JournalEntry, error) {
+	var entries []journal.Entry
+	var err error
+
+	if server != "" {
+		entries, err = journal.ReadEntriesByServer(server, limit)
+	} else {
+		entries, err = journal.ReadEntries(limit)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]JournalEntry, len(entries))
+	for i, e := range entries {
+		items := make([]JournalItem, len(e.Items))
+		for j, item := range e.Items {
+			items[j] = JournalItem{
+				ID:     item.ID,
+				Path:   item.Path,
+				User:   item.User,
+				Locks:  item.Locks,
+				Status: item.Status,
+				Error:  item.Error,
+			}
+		}
+		result[i] = JournalEntry{
+			Timestamp: e.Timestamp,
+			Server:    e.Server,
+			Operator:  e.Operator,
+			Reason:    e.Reason,
+			Attempted: e.Attempted,
+			Closed:    e.Closed,
+			Failed:    e.Failed,
+			Skipped:   e.Skipped,
+			Items:     items,
+		}
+	}
+
+	return result, nil
+}
+
+// GetJournalStats returns journal statistics
+func (a *App) GetJournalStats() (JournalStats, error) {
+	stats, err := journal.GetStats()
+	if err != nil {
+		return JournalStats{}, err
+	}
+	return JournalStats{
+		TotalOps:     stats.TotalOps,
+		TotalClosed:  stats.TotalClosed,
+		TotalFailed:  stats.TotalFailed,
+		TotalSkipped: stats.TotalSkipped,
+	}, nil
+}
+
+// getOperator returns the current Windows username
+func getOperator() string {
+	u, err := user.Current()
+	if err != nil {
+		return "unknown"
+	}
+	return u.Username
 }
