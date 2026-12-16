@@ -82,7 +82,7 @@ jobs:
 
           $section = ($sectionLines -join "`n").Trim()
           Set-Content -Path changelog-section.md -Value $section -Encoding utf8
-          Write-Host "Changelog section for v$ver:"
+          Write-Host "Changelog section for v${ver}:"
           Get-Content changelog-section.md
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
