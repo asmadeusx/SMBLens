@@ -64,19 +64,33 @@ CREATE TABLE IF NOT EXISTS journal_entries (
 CREATE INDEX IF NOT EXISTS idx_journal_server ON journal_entries(server);
 `
 
-// RetentionDays is how long journal entries are kept.
-const RetentionDays = 30
-
-// Purge deletes entries older than RetentionDays.
-// ts is fixed-format RFC3339 UTC, so lexicographic comparison == chronological.
-func Purge() (int64, error) {
+// Purge deletes entries older than the given number of days.
+// days <= 0 disables purging. ts is fixed-format RFC3339 UTC,
+// so lexicographic comparison == chronological.
+func Purge(days int) (int64, error) {
 	if db == nil {
 		return 0, fmt.Errorf("journal: not initialized")
 	}
-	cutoff := time.Now().UTC().AddDate(0, 0, -RetentionDays).Format(time.RFC3339)
+	if days <= 0 {
+		return 0, nil
+	}
+	cutoff := time.Now().UTC().AddDate(0, 0, -days).Format(time.RFC3339)
 	res, err := db.Exec(`DELETE FROM journal_entries WHERE ts < ?`, cutoff)
 	if err != nil {
 		return 0, fmt.Errorf("journal: purge: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	return n, nil
+}
+
+// Clear removes all journal entries; returns the deleted count.
+func Clear() (int64, error) {
+	if db == nil {
+		return 0, fmt.Errorf("journal: not initialized")
+	}
+	res, err := db.Exec(`DELETE FROM journal_entries`)
+	if err != nil {
+		return 0, fmt.Errorf("journal: clear: %w", err)
 	}
 	n, _ := res.RowsAffected()
 	return n, nil
@@ -107,9 +121,6 @@ func InitDB() error {
 			continue
 		}
 		migrateLegacyJSONL()
-		if _, err := Purge(); err != nil {
-			fmt.Fprintf(os.Stderr, "journal purge error: %v\n", err)
-		}
 		return nil
 	}
 	return fmt.Errorf("journal: init failed: %w", lastErr)

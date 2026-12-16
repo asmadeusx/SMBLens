@@ -1,3 +1,11 @@
+:root {
+  color-scheme: dark;
+}
+
+body.light {
+  color-scheme: light;
+}
+
 /* Dark theme */
 :root {
   color-scheme: dark;

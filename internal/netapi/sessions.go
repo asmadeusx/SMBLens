@@ -67,12 +67,16 @@ func EnumSessions(server string) ([]Session, error) {
 }
 
 // ClientsByUser maps lowercase username -> joined unique client names (sorted).
-// A user with sessions from several machines gets "hostA, hostB".
 func ClientsByUser(server string) (map[string]string, error) {
 	sessions, err := EnumSessions(server)
 	if err != nil {
 		return nil, err
 	}
+	return joinClients(sessions), nil
+}
+
+// joinClients is the pure mapping logic (unit-testable).
+func joinClients(sessions []Session) map[string]string {
 	seen := make(map[string]map[string]bool)
 	for _, s := range sessions {
 		if s.Client == "" {
@@ -93,5 +97,5 @@ func ClientsByUser(server string) (map[string]string, error) {
 		sort.Strings(names)
 		out[u] = strings.Join(names, ", ")
 	}
-	return out, nil
+	return out
 }

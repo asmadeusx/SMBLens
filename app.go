@@ -13,6 +13,7 @@ import (
 	"smblens/internal/journal"
 	"smblens/internal/netapi"
 	"smblens/internal/smb"
+	"smblens/internal/store"
 	"smblens/internal/version"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -32,9 +33,14 @@ func NewApp() *App {
 // startup is called when the app starts
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	store.Init()
 	if err := journal.InitDB(); err != nil {
 		a.journalErr = err
 		fmt.Fprintf(os.Stderr, "journal init error: %v\n", err)
+		return
+	}
+	if _, err := journal.Purge(store.Load().RetentionDays); err != nil {
+		fmt.Fprintf(os.Stderr, "journal purge error: %v\n", err)
 	}
 }
 
@@ -356,6 +362,49 @@ func (a *App) ExportJournalCSV(server string) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// ExportJSON shows a save dialog and writes the given rows as pretty JSON.
+func (a *App) ExportJSON(rows []FileRow) (string, error) {
+	if len(rows) == 0 {
+		return "", nil
+	}
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "Export JSON",
+		DefaultFilename: fmt.Sprintf("smblens_%s.json", time.Now().Format("2006-01-02_15-04")),
+		Filters:         []runtime.FileFilter{{DisplayName: "JSON files", Pattern: "*.json"}},
+	})
+	if err != nil || path == "" {
+		return "", err
+	}
+	data, err := json.MarshalIndent(rows, "", "  ")
+	if err != nil {
+		return "", fmt.Errorf("marshal json: %w", err)
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
+// GetRetentionDays returns the configured journal retention (0 = never purge).
+func (a *App) GetRetentionDays() (int, error) {
+	return store.Load().RetentionDays, nil
+}
+
+// SetRetentionDays updates retention and applies it immediately.
+func (a *App) SetRetentionDays(days int) (int64, error) {
+	s := store.Load()
+	s.RetentionDays = days
+	if err := store.Save(s); err != nil {
+		return 0, err
+	}
+	return journal.Purge(days)
+}
+
+// ClearJournal removes all journal entries; returns deleted count.
+func (a *App) ClearJournal() (int64, error) {
+	return journal.Clear()
 }
 
 // getOperator returns the current Windows username

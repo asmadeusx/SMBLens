@@ -8,18 +8,23 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 
 ## Features
 
-- **Real-time file list** — view all open files on a remote SMB server with path, user, client (IP/hostname), open mode, and lock count
-- **Safe close with revalidation** — files are rechecked against a fresh snapshot before closing; gone/stale entries are skipped automatically
-- **Search and filters** — multi-token search across columns (path, user, client, mode, locks), "locked only" filter, column scope selector
-- **Bulk close** — select multiple files, confirm with stats (files/users/locks), optional reason field for audit
-- **Auto-refresh** — configurable interval (5/10/30s) to keep the list live
-- **Resizable columns** — drag column borders to adjust width; double-click to reset; widths persist across sessions
-- **Light/dark theme** — toggle between themes; preference saved locally
-- **RU/EN localization** — full Russian and English UI with correct pluralization
-- **CSV export** — export filtered view with UTF-8 BOM (Excel-compatible)
-- **Keyboard shortcuts** — F5, Ctrl+F, Delete, Ctrl+A, Esc, ?
+### File operations
+- **Live open-file list** — path, user, client (IP/hostname), open mode, lock count; auto-refresh 5/10/30s
+- **Search and filters** — multi-token search across selected columns, "locked only" filter
+- **Safe close with revalidation** — fresh snapshot before closing: gone and stale entries are skipped
+- **Bulk close** — confirmation with stats (files/users/locks) and reason for audit
+
+### Operation journal
+- **SQLite storage next to the exe** — the journal travels with the app
+- **In-app viewer (Ctrl+J)** — stats, server filter, multi-token search, expandable per-file details
+- **Retention management** — 7/30/90 days or "do not clean"; "Clear entire journal" button
+- **Journal and file-list export** — CSV (UTF-8 BOM, Excel) and JSON
+
+### Interface & distribution
+- **RU/EN and themes** — full localization with pluralization; light/dark theme with persistence
+- **Customizable table** — draggable column widths persisted; recent servers with last-server prefill
+- **Keyboard shortcuts** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; help on "?"
 - **Portable** — single exe, no installation required
-- **Operation journal** — SQLite next to the exe, in-app viewer, CSV/JSON export, 30-day auto-purge
 
 
 ## Operation journal

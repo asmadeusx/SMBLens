@@ -18,8 +18,9 @@
           <rect x="2" y="14" width="20" height="7" rx="2" />
           <path d="M6 6.5h.01M6 17.5h.01" />
         </svg>
-        <input id="serverInput" data-i18n-placeholder="server_placeholder" placeholder="Server DNS or IP..."
-          spellcheck="false">
+        <input id="serverInput" list="recentServers" data-i18n-placeholder="server_placeholder"
+          placeholder="Server DNS or IP..." spellcheck="false">
+        <datalist id="recentServers"></datalist>
       </div>
       <button id="refreshBtn" class="btn primary" data-i18n="btn_refresh">Refresh</button>
       <label class="toggle">
@@ -77,6 +78,13 @@
       <button id="exportBtn" class="btn icon" title="Export CSV">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+        </svg>
+      </button>
+      <button id="exportJsonBtn" class="btn icon" title="Export JSON">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" />
+          <path d="M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" />
         </svg>
       </button>
     </div>

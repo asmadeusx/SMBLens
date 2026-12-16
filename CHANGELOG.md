@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-16
+
+### Added
+- List export to JSON (parity with journal exports)
+- Recent servers: datalist autocomplete + last-server prefill (localStorage)
+- Configurable journal retention (7/30/90 days or "do not clean") in smblens_settings.json next to the exe
+- "Clear entire journal" action with confirmation
+- Ctrl+J hotkey opens the operation journal (documented in help)
+- Unit tests for store, journal purge/clear and client join logic
+
+### Changed
+- journal.Purge is parameterized by retention days; 0 disables purging
+- Native form controls follow the app theme via color-scheme
+- README feature lists restructured into thematic groups (RU/EN)
+
 ## [1.0.5] - 2026-12-16
 
 ### Added

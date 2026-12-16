@@ -1,5 +1,5 @@
 import './style.css'
-import { ListFiles, CloseFiles, GetVersion, ExportCSV, GetJournalEntries, GetJournalStats, ExportJournalCSV, ExportJournalJSON } from '../wailsjs/go/main/App'
+import { ListFiles, CloseFiles, GetVersion, ExportCSV, GetJournalEntries, GetJournalStats, ExportJournalCSV, ExportJournalJSON, ExportJSON, GetRetentionDays, SetRetentionDays, ClearJournal } from '../wailsjs/go/main/App'
 import { t, getLang, setLang } from './i18n'
 
 
@@ -64,8 +64,35 @@ const themeToggle = document.querySelector<HTMLButtonElement>('#themeToggle')!
 const langToggle = document.querySelector<HTMLButtonElement>('#langToggle')!
 let lastUpdated: string | null = null
 const exportBtn = document.querySelector<HTMLButtonElement>('#exportBtn')!
+const exportJsonBtn = document.querySelector<HTMLButtonElement>('#exportJsonBtn')!
 const hotkeysBtn = document.querySelector<HTMLButtonElement>('#hotkeysBtn')!
 const journalBtn = document.querySelector<HTMLButtonElement>('#journalBtn')!
+
+// Recent servers
+const RECENT_KEY = 'smblens.recentServers'
+const LAST_SERVER_KEY = 'smblens.lastServer'
+const recentList = document.querySelector<HTMLDataListElement>('#recentServers')!
+
+function getRecentServers(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')
+    return Array.isArray(v) ? v.filter((x: any) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function renderRecentServers() {
+  recentList.innerHTML = getRecentServers().map(s => `<option value="${escapeHtml(s)}"></option>`).join('')
+}
+
+function rememberServer(srv: string) {
+  const list = getRecentServers().filter(s => s !== srv)
+  list.unshift(srv)
+  localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8)))
+  localStorage.setItem(LAST_SERVER_KEY, srv)
+  renderRecentServers()
+}
 
 // Load files
 async function loadFiles() {
@@ -81,6 +108,7 @@ async function loadFiles() {
 
   try {
     files = await ListFiles(server)
+    rememberServer(server)
     lastUpdated = new Date().toLocaleTimeString()
     renderGrid()
     statusUpdated.textContent = t('status_updated', { time: lastUpdated })
@@ -467,6 +495,22 @@ exportBtn.addEventListener('click', async () => {
   }
 })
 
+exportJsonBtn.addEventListener('click', async () => {
+  const rows = getFilteredFiles()
+  if (rows.length === 0) {
+    alert(t('export_none'))
+    return
+  }
+  try {
+    const path = await ExportJSON(rows)
+    if (path) {
+      alert(t('export_ok', { n: rows.length, path }))
+    }
+  } catch (err) {
+    alert(`Error: ${formatError(err)}`)
+  }
+})
+
 document.addEventListener('click', e => {
   const scopeCheck = (e.target as HTMLElement).closest('input[data-scope]') as HTMLInputElement | null
   if (scopeCheck) {
@@ -524,6 +568,13 @@ async function showJournal() {
           <select id="journalServerFilter">
             <option value="">${t('journal_all_servers')}</option>
           </select>
+          <label>${t('journal_retention')}:</label>
+          <select id="journalRetention">
+            <option value="7">7</option>
+            <option value="30">30</option>
+            <option value="90">90</option>
+            <option value="0">${t('journal_retention_never')}</option>
+          </select>
           <div class="field grow">
             <input id="journalSearch" placeholder="${t('journal_search_placeholder')}" spellcheck="false">
           </div>
@@ -533,6 +584,8 @@ async function showJournal() {
         </div>
       </div>
       <div class="modal-footer">
+        <button class="btn danger" id="journalClearBtn">${t('journal_clear_all')}</button>
+        <span class="sp"></span>
         <button class="btn" id="journalExportCsv">${t('journal_export_csv')}</button>
         <button class="btn" id="journalExportJson">${t('journal_export_json')}</button>
         <button class="btn primary" id="closeJournal">${t('btn_ok')}</button>
@@ -544,36 +597,65 @@ async function showJournal() {
   overlay.querySelector<HTMLButtonElement>('#closeJournal')!.onclick = () => overlay.remove()
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
 
-  // Load stats
-  try {
-    const stats = await GetJournalStats()
-    const statsEl = overlay.querySelector('#journalStats')!
-    statsEl.innerHTML = `
-      <div class="stat"><div class="stat-value">${stats.total_ops}</div><div class="stat-label">${t('journal_stat_ops')}</div></div>
-      <div class="stat ok"><div class="stat-value">${stats.total_closed}</div><div class="stat-label">${t('journal_stat_closed')}</div></div>
-      <div class="stat err"><div class="stat-value">${stats.total_failed}</div><div class="stat-label">${t('journal_stat_failed')}</div></div>
-      <div class="stat warn"><div class="stat-value">${stats.total_skipped}</div><div class="stat-label">${t('journal_stat_skipped')}</div></div>
-    `
-  } catch (err) {
-    console.error('Failed to load journal stats:', err)
-  }
-
-  // Load entries
+  await loadJournalStats(overlay)
   await loadJournalEntries('', overlay)
 
-  // Server filter
   const serverFilter = overlay.querySelector<HTMLSelectElement>('#journalServerFilter')!
   serverFilter.addEventListener('change', async e => {
     const server = (e.target as HTMLSelectElement).value
     await loadJournalEntries(server, overlay)
   })
 
-  // Client-side multi-word search over cached entries
   const searchEl = overlay.querySelector<HTMLInputElement>('#journalSearch')!
   searchEl.addEventListener('input', () => {
     journalTokens = searchEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
     renderJournalList(overlay)
   })
+
+  // Retention
+  const retentionEl = overlay.querySelector<HTMLSelectElement>('#journalRetention')!
+  try {
+    retentionEl.value = String(await GetRetentionDays())
+  } catch (err) {
+    console.error('Failed to load retention:', err)
+  }
+  retentionEl.addEventListener('change', async () => {
+    const days = parseInt(retentionEl.value, 10)
+    try {
+      const removed = await SetRetentionDays(days)
+      if (removed > 0) alert(t('journal_purged', { n: removed }))
+      await loadJournalStats(overlay)
+      await loadJournalEntries(serverFilter.value, overlay)
+    } catch (err) {
+      alert(`Error: ${formatError(err)}`)
+    }
+  })
+
+  // Clear entire journal
+  overlay.querySelector<HTMLButtonElement>('#journalClearBtn')!.onclick = async () => {
+    let total = 0
+    try {
+      total = (await GetJournalStats()).total_ops
+    } catch {
+      /* ignore */
+    }
+    if (total === 0) {
+      alert(t('journal_no_entries'))
+      return
+    }
+    if (!confirm(t('journal_clear_confirm', { n: total }))) return
+    try {
+      const removed = await ClearJournal()
+      alert(t('journal_cleared', { n: removed }))
+      journalCache = []
+      journalTokens = []
+      searchEl.value = ''
+      renderJournalList(overlay)
+      await loadJournalStats(overlay)
+    } catch (err) {
+      alert(`Error: ${formatError(err)}`)
+    }
+  }
 
   // Export (CSV / JSON)
   const exportJournal = async (format: 'csv' | 'json') => {
@@ -592,6 +674,21 @@ async function showJournal() {
   }
   overlay.querySelector<HTMLButtonElement>('#journalExportCsv')!.onclick = () => exportJournal('csv')
   overlay.querySelector<HTMLButtonElement>('#journalExportJson')!.onclick = () => exportJournal('json')
+}
+
+async function loadJournalStats(overlay: HTMLElement) {
+  try {
+    const stats = await GetJournalStats()
+    const statsEl = overlay.querySelector('#journalStats')!
+    statsEl.innerHTML = `
+      <div class="stat"><div class="stat-value">${stats.total_ops}</div><div class="stat-label">${t('journal_stat_ops')}</div></div>
+      <div class="stat ok"><div class="stat-value">${stats.total_closed}</div><div class="stat-label">${t('journal_stat_closed')}</div></div>
+      <div class="stat err"><div class="stat-value">${stats.total_failed}</div><div class="stat-label">${t('journal_stat_failed')}</div></div>
+      <div class="stat warn"><div class="stat-value">${stats.total_skipped}</div><div class="stat-label">${t('journal_stat_skipped')}</div></div>
+    `
+  } catch (err) {
+    console.error('Failed to load journal stats:', err)
+  }
 }
 
 async function loadJournalEntries(server: string, overlay: HTMLElement) {
@@ -684,8 +781,12 @@ loadColWidths()
 initResize()
 renderScopeChips()
 renderGrid()
+renderRecentServers()
+const lastServer = localStorage.getItem(LAST_SERVER_KEY)
+if (lastServer && !serverInput.value) serverInput.value = lastServer
 statusCounts.textContent = '0 files'
 statusUpdated.textContent = 'Updated: never'
+
 // Load version
 GetVersion().then(v => {
   appVersion.textContent = `v${v}`
@@ -766,6 +867,13 @@ document.addEventListener('keydown', e => {
       }
       break
 
+    case 'j':
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault()
+        showJournal()
+      }
+      break
+
     case 'Escape':
       e.preventDefault()
       // Close any open modals
@@ -814,6 +922,10 @@ function showHotkeysHelp() {
             <span>${t('hotkey_select_all')}</span>
           </div>
           <div class="hotkey-row">
+            <kbd>Ctrl+J</kbd>
+            <span>${t('hotkey_journal')}</span>
+          </div>
+          <div class="hotkey-row">
             <kbd>Esc</kbd>
             <span>${t('hotkey_close_modal_clear_search')}</span>
           </div>
@@ -848,6 +960,7 @@ function applyLang() {
   langToggle.textContent = l.toUpperCase()
   langToggle.title = t('btn_lang')
   exportBtn.title = t('btn_export')
+  exportJsonBtn.title = t('btn_export_json')
   hotkeysBtn.title = t('btn_hotkeys')
   renderScopeChips()
   renderGrid()
