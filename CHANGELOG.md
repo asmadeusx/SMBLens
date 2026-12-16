@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-16
+
+### Added
+- Operation journal in SQLite (`smblens_journal.db`) stored next to SMBLens.exe (WAL, durable writes)
+- Journal window: stats, server filter, expandable per-file details
+- Journal export to CSV and JSON
+- Skipped (gone/stale) files recorded in the journal with per-file status
+- One-time import of legacy %LOCALAPPDATA%\SMBLens\journal.jsonl
+
+### Fixed
+- Journal window crash (index out of range) when reading entries with items
+- Missing journal toolbar button and RU/EN journal localization keys
+- Journal write errors now shown in the close-result dialog instead of failing silently
+
 ## [1.0.1] - 2026-12-16
 
 ### Added

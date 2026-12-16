@@ -58,7 +58,7 @@ jobs:
 
           Write-Host "Artifacts:"
           Get-ChildItem "${base}*" | Format-Table Name, Length
-            - name: Extract changelog section
+      - name: Extract changelog section
         shell: pwsh
         run: |
           $ver = "${{ steps.version.outputs.version }}"
