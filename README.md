@@ -28,6 +28,20 @@
 - **Горячие клавиши** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; справка по «?»
 - **Портативность** — один exe, установка не требуется
 
+## Headless-CLI (SMBLens-cli.exe)
+
+Консольный компаньон для скриптов и ночных бэкапов (лежит в том же архиве, что и GUI):
+
+```powershell
+SMBLens-cli.exe list -server FPR-HOST [-user SUBSTR] [-locked] [-json|-csv]
+SMBLens-cli.exe close -server FPR-HOST -yes [-user SUBSTR] [-path SUBSTR] [-locked] [-reason "TEXT"] [-json]
+SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE]
+```
+
+- Коды выхода: 0 — успех, 1 — ошибка использования/среды, 2 — часть закрытий неуспешна.
+- close без -yes не выполняется (защита скриптов); запись в журнал идентична GUI.
+- Держите SMBLens-cli.exe рядом с SMBLens.exe, чтобы оба писали в один журнал.
+
 ## Журнал операций
 
 Каждая операция закрытия файлов записывается в журнал:

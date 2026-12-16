@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"smblens/internal/journal"
 	"smblens/internal/netapi"
 )
 
@@ -75,4 +76,38 @@ func ExecutePlan(ctx context.Context, server string, plan *PlanResult) []ExecRes
 type ExecResult struct {
 	Key FileKey
 	Err error
+}
+
+// BuildJournalEntry assembles the audit journal entry for a close operation.
+// Shared by GUI and CLI so the audit trail is identical everywhere.
+func BuildJournalEntry(server, operator, reason string, attempted int, plan *PlanResult, results []ExecResult) journal.Entry {
+	locksByID := make(map[uint32]int, len(plan.Ready))
+	for _, f := range plan.Ready {
+		locksByID[f.Key.ID] = int(f.Locks)
+	}
+	var closed, failed int
+	items := make([]journal.Item, 0, len(results)+len(plan.Gone)+len(plan.Stale))
+	for _, r := range results {
+		it := journal.Item{ID: r.Key.ID, Path: r.Key.Path, User: r.Key.User, Locks: locksByID[r.Key.ID]}
+		if r.Err == nil {
+			it.Status = "closed"
+			closed++
+		} else {
+			it.Status = "failed"
+			failed++
+			it.Error = r.Err.Error()
+		}
+		items = append(items, it)
+	}
+	for _, k := range plan.Gone {
+		items = append(items, journal.Item{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
+	}
+	for _, k := range plan.Stale {
+		items = append(items, journal.Item{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
+	}
+	return journal.Entry{
+		Server: server, Operator: operator, Reason: reason, Attempted: attempted,
+		Closed: closed, Failed: failed, Skipped: len(plan.Gone) + len(plan.Stale),
+		Items: items,
+	}
 }

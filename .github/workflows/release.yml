@@ -42,19 +42,24 @@ jobs:
           $ver  = "${{ steps.version.outputs.version }}"
           $base = "SMBLens-$ver"
 
-          # Stage exe at workspace root so archives contain SMBLens.exe
-          # at top level (no build/bin nesting).
-          Copy-Item "build/bin/SMBLens.exe" -Destination "SMBLens.exe" -Force
+          # Headless CLI companion (same version stamp)
+          go build -trimpath -ldflags "-X smblens/internal/version.Version=$ver" -o "build/bin/SMBLens-cli.exe" ./cmd/cli
 
-          Compress-Archive -Path "SMBLens.exe" -DestinationPath "${base}.zip" -Force
-          & "C:\Program Files\7-Zip\7z.exe" a -t7z "${base}.7z" "SMBLens.exe" -mx=9
+          # Stage exes at workspace root so archives have no directory nesting.
+          Copy-Item "build/bin/SMBLens.exe"     -Destination "SMBLens.exe"     -Force
+          Copy-Item "build/bin/SMBLens-cli.exe" -Destination "SMBLens-cli.exe" -Force
 
-          $hashExe = (Get-FileHash "SMBLens.exe"  -Algorithm SHA256).Hash.ToLower()
-          $hashZip = (Get-FileHash "${base}.zip" -Algorithm SHA256).Hash.ToLower()
-          $hash7z  = (Get-FileHash "${base}.7z"  -Algorithm SHA256).Hash.ToLower()
+          Compress-Archive -Path "SMBLens.exe","SMBLens-cli.exe" -DestinationPath "${base}.zip" -Force
+          & "C:\Program Files\7-Zip\7z.exe" a -t7z "${base}.7z" "SMBLens.exe" "SMBLens-cli.exe" -mx=9
+
+          $hashExe = (Get-FileHash "SMBLens.exe"     -Algorithm SHA256).Hash.ToLower()
+          $hashCli = (Get-FileHash "SMBLens-cli.exe" -Algorithm SHA256).Hash.ToLower()
+          $hashZip = (Get-FileHash "${base}.zip"     -Algorithm SHA256).Hash.ToLower()
+          $hash7z  = (Get-FileHash "${base}.7z"      -Algorithm SHA256).Hash.ToLower()
 
           @"
           $hashExe  SMBLens.exe
+          $hashCli  SMBLens-cli.exe
           $hashZip  ${base}.zip
           $hash7z   ${base}.7z
           "@ | Out-File -FilePath "${base}-SHA256.txt" -Encoding utf8

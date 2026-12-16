@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/user"
 	"strconv"
 	"strings"
 	"time"
@@ -155,34 +154,7 @@ func (a *App) CloseFiles(server string, keys []FileKeyJSON, reason string) (Clos
 	report.Skipped = len(plan.Gone) + len(plan.Stale)
 
 	// Write to journal: closed/failed results + skipped items for a full audit trail
-	locksByID := make(map[uint32]int, len(plan.Ready))
-	for _, f := range plan.Ready {
-		locksByID[f.Key.ID] = int(f.Locks)
-	}
-	journalItems := make([]journal.Item, 0, len(report.Results)+report.Skipped)
-	for _, r := range report.Results {
-		journalItems = append(journalItems, journal.Item{
-			ID: r.ID, Path: r.Path, User: r.User,
-			Locks: locksByID[r.ID], Status: r.Status, Error: r.Error,
-		})
-	}
-	for _, k := range plan.Gone {
-		journalItems = append(journalItems, journal.Item{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
-	}
-	for _, k := range plan.Stale {
-		journalItems = append(journalItems, journal.Item{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
-	}
-
-	journalEntry := journal.Entry{
-		Server:    server,
-		Operator:  getOperator(),
-		Reason:    reason,
-		Attempted: len(keys),
-		Closed:    report.Closed,
-		Failed:    report.Failed,
-		Skipped:   report.Skipped,
-		Items:     journalItems,
-	}
+	journalEntry := smb.BuildJournalEntry(server, journal.CurrentOperator(), reason, len(keys), plan, results)
 
 	if err := journal.Append(journalEntry); err != nil {
 		report.JournalError = err.Error() // visible in the result modal
@@ -214,7 +186,7 @@ func (a *App) ExportCSV(rows []FileRow) (string, error) {
 
 	var b strings.Builder
 	b.WriteString("\xEF\xBB\xBF") // UTF-8 BOM for Excel
-	b.WriteString(csvJoin([]string{"Path", "User", "Client", "Mode", "Locks", "ID"}))
+	b.WriteString(journal.CSVLine([]string{"Path", "User", "Client", "Mode", "Locks", "ID"}))
 	for _, r := range rows {
 		b.WriteString(csvJoin([]string{r.Path, r.User, r.Client, r.Mode, strconv.Itoa(r.Locks), strconv.FormatUint(uint64(r.ID), 10)}))
 	}
@@ -324,42 +296,15 @@ func (a *App) ExportJournalCSV(server string) (string, error) {
 	if len(entries) == 0 {
 		return "", nil
 	}
-
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
 		Title:           "Export Journal CSV",
 		DefaultFilename: fmt.Sprintf("smblens_journal_%s.csv", time.Now().Format("2006-01-02_15-04")),
 		Filters:         []runtime.FileFilter{{DisplayName: "CSV files", Pattern: "*.csv"}},
 	})
-	if err != nil {
+	if err != nil || path == "" {
 		return "", err
 	}
-	if path == "" {
-		return "", nil
-	}
-
-	var b strings.Builder
-	b.WriteString("\xEF\xBB\xBF") // UTF-8 BOM
-	b.WriteString(csvJoin([]string{"Timestamp", "Server", "Operator", "Reason", "Attempted", "Closed", "Failed", "Skipped", "ItemID", "ItemPath", "ItemUser", "ItemLocks", "ItemStatus", "ItemError"}))
-
-	for _, e := range entries {
-		base := []string{e.Timestamp, e.Server, e.Operator, e.Reason,
-			strconv.Itoa(e.Attempted), strconv.Itoa(e.Closed),
-			strconv.Itoa(e.Failed), strconv.Itoa(e.Skipped)}
-		if len(e.Items) == 0 {
-			row := append(base, "", "", "", "", "", "")
-			b.WriteString(csvJoin(row))
-		} else {
-			for _, item := range e.Items {
-				row := append(base,
-					strconv.FormatUint(uint64(item.ID), 10),
-					item.Path, item.User,
-					strconv.Itoa(item.Locks), item.Status, item.Error)
-				b.WriteString(csvJoin(row))
-			}
-		}
-	}
-
-	if err := os.WriteFile(path, []byte(b.String()), 0644); err != nil {
+	if err := os.WriteFile(path, journal.CSVBytes(entries), 0644); err != nil {
 		return "", err
 	}
 	return path, nil
@@ -414,15 +359,6 @@ func (a *App) CheckForUpdate() (updater.Result, error) {
 	return updater.Latest(version.Version)
 }
 
-// getOperator returns the current Windows username
-func getOperator() string {
-	u, err := user.Current()
-	if err != nil {
-		return "unknown"
-	}
-	return u.Username
-}
-
 // ExportJournalJSON shows a save dialog and writes journal entries as pretty JSON.
 func (a *App) ExportJournalJSON(server string) (string, error) {
 	entries, err := journal.ReadEntriesByServer(server, 0)
@@ -440,9 +376,9 @@ func (a *App) ExportJournalJSON(server string) (string, error) {
 	if err != nil || path == "" {
 		return "", err
 	}
-	data, err := json.MarshalIndent(entries, "", "  ")
+	data, err := journal.JSONBytes(entries)
 	if err != nil {
-		return "", fmt.Errorf("marshal json: %w", err)
+		return "", err
 	}
 	if err := os.WriteFile(path, data, 0644); err != nil {
 		return "", err

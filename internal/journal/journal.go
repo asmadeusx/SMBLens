@@ -6,7 +6,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -293,4 +296,58 @@ func migrateLegacyJSONL() {
 	if tx.Commit() == nil {
 		os.Rename(old, old+".migrated")
 	}
+}
+
+// CurrentOperator returns the current OS username for audit records.
+func CurrentOperator() string {
+	u, err := user.Current()
+	if err != nil {
+		return "unknown"
+	}
+	return u.Username
+}
+
+// CSVLine builds one RFC-4180 CSV line.
+func CSVLine(fields []string) string {
+	out := make([]string, len(fields))
+	for i, f := range fields {
+		if strings.ContainsAny(f, ",\"\n\r") {
+			f = `"` + strings.ReplaceAll(f, `"`, `""`) + `"`
+		}
+		out[i] = f
+	}
+	return strings.Join(out, ",") + "\r\n"
+}
+
+// CSVBytes renders entries as RFC-4180 CSV with UTF-8 BOM (Excel-friendly).
+// One row per item; entries without items produce a single row with empty item columns.
+func CSVBytes(entries []Entry) []byte {
+	var b strings.Builder
+	b.WriteString("\xEF\xBB\xBF")
+	b.WriteString(CSVLine([]string{"Timestamp", "Server", "Operator", "Reason", "Attempted", "Closed", "Failed", "Skipped", "ItemID", "ItemPath", "ItemUser", "ItemLocks", "ItemStatus", "ItemError"}))
+	for _, e := range entries {
+		base := []string{e.Timestamp, e.Server, e.Operator, e.Reason,
+			strconv.Itoa(e.Attempted), strconv.Itoa(e.Closed),
+			strconv.Itoa(e.Failed), strconv.Itoa(e.Skipped)}
+		if len(e.Items) == 0 {
+			b.WriteString(CSVLine(append(base, "", "", "", "", "", "")))
+			continue
+		}
+		for _, item := range e.Items {
+			b.WriteString(CSVLine(append(base,
+				strconv.FormatUint(uint64(item.ID), 10),
+				item.Path, item.User,
+				strconv.Itoa(item.Locks), item.Status, item.Error)))
+		}
+	}
+	return []byte(b.String())
+}
+
+// JSONBytes renders entries as indented JSON.
+func JSONBytes(entries []Entry) ([]byte, error) {
+	data, err := json.MarshalIndent(entries, "", "  ")
+	if err != nil {
+		return nil, fmt.Errorf("journal: marshal json: %w", err)
+	}
+	return append(data, '\n'), nil
 }

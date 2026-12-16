@@ -26,6 +26,19 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 - **Keyboard shortcuts** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; help on "?"
 - **Portable** — single exe, no installation required
 
+## Headless CLI (SMBLens-cli.exe)
+
+Console companion for scripts and nightly backups (ships in the same archive as the GUI):
+
+```powershell
+SMBLens-cli.exe list -server FPR-HOST [-user SUBSTR] [-locked] [-json|-csv]
+SMBLens-cli.exe close -server FPR-HOST -yes [-user SUBSTR] [-path SUBSTR] [-locked] [-reason "TEXT"] [-json]
+SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE]
+```
+
+- Exit codes: `0` success, `1` usage/runtime error, `2` some closes failed.
+- `close` refuses to run without `-yes` (script safety); journal record is identical to the GUI.
+- Keep `SMBLens-cli.exe` next to `SMBLens.exe` so both share one journal.
 
 ## Operation journal
 

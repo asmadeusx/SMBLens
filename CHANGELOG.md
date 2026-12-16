@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-16
+
+### Added
+- Headless CLI (SMBLens-cli.exe) in the same release archive: list / close by filter /
+  journal export, machine-readable JSON/CSV output, exit codes 0/1/2, mandatory -yes for close
+- CLI close writes the same audit journal as the GUI (shared code path)
+
+### Changed
+- Journal CSV/JSON rendering and operator lookup moved to internal/journal (single source for GUI and CLI)
+- cmd/probe evolved into cmd/cli
+
 ## [1.0.8] - 2026-12-16
 
 ### Added
