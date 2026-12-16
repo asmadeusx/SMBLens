@@ -1093,3 +1093,8 @@ body.light .hotkey-row kbd {
   justify-content: flex-end;
   margin-top: 14px;
 }
+
+.journal-filter .field {
+  flex: 1;
+  min-width: 140px;
+}

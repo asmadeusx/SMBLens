@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-16
+
+### Added
+- Localized Win32 error messages (RU/EN) for common codes (2, 5, 53, 67, 87, 1219, 2312); unknown codes keep raw text
+- Multi-word search inside the operation journal (server, reason, operator, file path, user) with match highlighting
+
+### Changed
+- Journal list filters client-side from a cached snapshot (no RPC per keystroke)
+
 ## [1.0.4] - 2026-12-16
 
 ### Added

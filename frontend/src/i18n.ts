@@ -56,6 +56,15 @@ const DICT: Record<Lang, Record<string, string>> = {
     journal_stat_skipped: 'skipped',
     journal_export_ok: 'Exported to:\n{path}',
     journal_write_error: 'Journal was not written',
+    winerr_2: 'File not found',
+    winerr_5: 'Access is denied',
+    winerr_53: 'Network path not found',
+    winerr_67: 'Network name not found',
+    winerr_87: 'Invalid parameter',
+    winerr_1219: 'Credential conflict: existing connection uses different credentials',
+    winerr_2312: 'Session does not exist (file already closed)',
+    journal_search_placeholder: 'Поиск: путь, пользователь, причина, сервер...',
+    journal_no_match: 'Совпадений нет',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -113,6 +122,15 @@ const DICT: Record<Lang, Record<string, string>> = {
     journal_stat_skipped: 'пропущено',
     journal_export_ok: 'Экспортировано в:\n{path}',
     journal_write_error: 'Журнал не записан',
+    winerr_2: 'Файл не найден',
+    winerr_5: 'Отказано в доступе',
+    winerr_53: 'Сетевой путь не найден',
+    winerr_67: 'Сетевое имя не найдено',
+    winerr_87: 'Неверный параметр',
+    winerr_1219: 'Конфликт подключений: к серверу уже есть подключение с другими учётными данными',
+    winerr_2312: 'Сессия не существует (файл уже закрыт)',
+    journal_search_placeholder: 'Search: path, user, reason, server...',
+    journal_no_match: 'No matches',
   }
 }
 
