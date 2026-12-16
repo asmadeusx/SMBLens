@@ -511,7 +511,6 @@ async function showJournal() {
           <select id="journalServerFilter">
             <option value="">${t('journal_all_servers')}</option>
           </select>
-          <button class="btn" id="journalExportBtn">${t('journal_export')}</button>
         </div>
         <div class="journal-list" id="journalList">
           <div class="journal-empty">${t('journal_loading')}</div>
@@ -520,6 +519,7 @@ async function showJournal() {
       <div class="modal-footer">
         <button class="btn" id="journalExportCsv">${t('journal_export_csv')}</button>
         <button class="btn" id="journalExportJson">${t('journal_export_json')}</button>
+        <button class="btn primary" id="closeJournal">${t('btn_ok')}</button>
       </div>
     </div>
   `
