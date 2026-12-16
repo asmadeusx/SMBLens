@@ -39,14 +39,17 @@ jobs:
       - name: Prepare release artifacts
         shell: pwsh
         run: |
-          $ver = "${{ steps.version.outputs.version }}"
-          $exe = "build/bin/SMBLens.exe"
+          $ver  = "${{ steps.version.outputs.version }}"
           $base = "SMBLens-$ver"
 
-          Compress-Archive -Path $exe -DestinationPath "${base}.zip" -Force
-          & "C:\Program Files\7-Zip\7z.exe" a -t7z "${base}.7z" $exe -mx=9
+          # Stage exe at workspace root so archives contain SMBLens.exe
+          # at top level (no build/bin nesting).
+          Copy-Item "build/bin/SMBLens.exe" -Destination "SMBLens.exe" -Force
 
-          $hashExe = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          Compress-Archive -Path "SMBLens.exe" -DestinationPath "${base}.zip" -Force
+          & "C:\Program Files\7-Zip\7z.exe" a -t7z "${base}.7z" "SMBLens.exe" -mx=9
+
+          $hashExe = (Get-FileHash "SMBLens.exe"  -Algorithm SHA256).Hash.ToLower()
           $hashZip = (Get-FileHash "${base}.zip" -Algorithm SHA256).Hash.ToLower()
           $hash7z  = (Get-FileHash "${base}.7z"  -Algorithm SHA256).Hash.ToLower()
 
