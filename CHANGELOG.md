@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+### Changed
+- "Update available" badge recolored to amber/yellow for better visibility
+- journal: legacy JSONL import checks scanner errors and aborts safely on read error
+- cli: status marking uses a tagged switch (staticcheck QF1003)
+
 ## [1.0.9] - 2026-12-16
 
 ### Added

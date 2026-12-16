@@ -302,11 +302,14 @@ func printCloseReport(r closeReport, asJSON bool) {
 		return
 	}
 	for _, it := range r.Items {
-		mark := "✓"
-		if it.Status == "failed" {
+		var mark string
+		switch it.Status {
+		case "failed":
 			mark = "✗"
-		} else if it.Status == "skipped" {
+		case "skipped":
 			mark = "⊘"
+		default:
+			mark = "✓"
 		}
 		line := fmt.Sprintf("%s %s (%s)", mark, it.Path, it.User)
 		if it.Error != "" {
