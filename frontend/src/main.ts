@@ -1,5 +1,5 @@
 import './style.css'
-import { ListFiles, CloseFiles, GetVersion, ExportCSV } from '../wailsjs/go/main/App'
+import { ListFiles, CloseFiles, GetVersion, ExportCSV, GetJournalEntries, GetJournalStats, ExportJournalCSV } from '../wailsjs/go/main/App'
 import { t, getLang, setLang } from './i18n'
 
 
@@ -64,6 +64,7 @@ const langToggle = document.querySelector<HTMLButtonElement>('#langToggle')!
 let lastUpdated: string | null = null
 const exportBtn = document.querySelector<HTMLButtonElement>('#exportBtn')!
 const hotkeysBtn = document.querySelector<HTMLButtonElement>('#hotkeysBtn')!
+const journalBtn = document.querySelector<HTMLButtonElement>('#journalBtn')!
 
 // Load files
 async function loadFiles() {
@@ -174,9 +175,9 @@ function showResultModal(report: CloseReport) {
           ${report.failed > 0 ? `<div class="stat err"><div class="stat-value">${report.failed}</div><div class="stat-label">${t('stat_failed')}</div></div>` : ''}
           ${report.skipped > 0 ? `<div class="stat warn"><div class="stat-value">${report.skipped}</div><div class="stat-label">${t('stat_skipped')}</div></div>` : ''}
         </div>
-        ${report.results.length > 0 ? `
+        ${(report.results?.length ?? 0) > 0 ? `
           <div class="modal-result-list">
-            ${report.results.map(r => `
+            ${(report.results ?? []).map(r => `
               <div class="modal-result ${r.success ? 'ok' : 'err'}">
                 <span class="modal-result-icon">${r.success ? '✓' : '✗'}</span>
                 <span class="modal-result-path" title="${escapeHtml(r.path)}">${escapeHtml(r.path)}</span>
@@ -490,6 +491,150 @@ function hideContextMenu() {
   if (menu) menu.remove()
 }
 
+// Journal
+async function showJournal() {
+  const overlay = document.createElement('div')
+  overlay.className = 'modal-overlay'
+  overlay.innerHTML = `
+    <div class="modal journal-modal">
+      <div class="modal-header">
+        <div class="journal-header">
+          <h3>${t('journal_title')}</h3>
+          <div class="journal-stats" id="journalStats"></div>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="journal-filter">
+          <label>${t('journal_filter_server')}:</label>
+          <select id="journalServerFilter">
+            <option value="">${t('journal_all_servers')}</option>
+          </select>
+          <button class="btn" id="journalExportBtn">${t('journal_export')}</button>
+        </div>
+        <div class="journal-list" id="journalList">
+          <div class="journal-empty">${t('journal_loading')}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn primary" id="closeJournal">${t('btn_ok')}</button>
+      </div>
+    </div>
+  `
+  document.body.appendChild(overlay)
+
+  overlay.querySelector<HTMLButtonElement>('#closeJournal')!.onclick = () => overlay.remove()
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
+
+  // Load stats
+  try {
+    const stats = await GetJournalStats()
+    const statsEl = overlay.querySelector('#journalStats')!
+    statsEl.innerHTML = `
+      <div class="stat"><div class="stat-value">${stats.total_ops}</div><div class="stat-label">${t('journal_stat_ops')}</div></div>
+      <div class="stat ok"><div class="stat-value">${stats.total_closed}</div><div class="stat-label">${t('journal_stat_closed')}</div></div>
+      <div class="stat err"><div class="stat-value">${stats.total_failed}</div><div class="stat-label">${t('journal_stat_failed')}</div></div>
+      <div class="stat warn"><div class="stat-value">${stats.total_skipped}</div><div class="stat-label">${t('journal_stat_skipped')}</div></div>
+    `
+  } catch (err) {
+    console.error('Failed to load journal stats:', err)
+  }
+
+  // Load entries
+  await loadJournalEntries('', overlay)
+
+  // Server filter
+  const serverFilter = overlay.querySelector<HTMLSelectElement>('#journalServerFilter')!
+  serverFilter.addEventListener('change', async e => {
+    const server = (e.target as HTMLSelectElement).value
+    await loadJournalEntries(server, overlay)
+  })
+
+  // Export
+  overlay.querySelector<HTMLButtonElement>('#journalExportBtn')!.onclick = async () => {
+    const server = serverFilter.value
+    const entries = await GetJournalEntries(server, 0)
+    if (entries.length === 0) {
+      alert(t('journal_no_entries'))
+      return
+    }
+    try {
+      const path = await ExportJournalCSV(server)
+      if (path) {
+        alert(t('journal_export_ok', { path }))
+      }
+    } catch (err) {
+      alert(`Error: ${err}`)
+    }
+  }
+}
+
+async function loadJournalEntries(server: string, overlay: HTMLElement) {
+  const listEl = overlay.querySelector('#journalList')!
+  listEl.innerHTML = `<div class="journal-empty">${t('journal_loading')}</div>`
+
+  try {
+    const entries = await GetJournalEntries(server, 50)
+    if (entries.length === 0) {
+      listEl.innerHTML = `<div class="journal-empty">${t('journal_no_entries')}</div>`
+      return
+    }
+
+    // Populate server filter
+    const servers = new Set(entries.map((e: any) => e.server))
+    const filterEl = overlay.querySelector<HTMLSelectElement>('#journalServerFilter')!
+    const currentVal = filterEl.value
+    filterEl.innerHTML = `<option value="">${t('journal_all_servers')}</option>` +
+      Array.from(servers).map(s => `<option value="${s}" ${s === currentVal ? 'selected' : ''}>${s}</option>`).join('')
+
+    listEl.innerHTML = entries.map(e => {
+      const time = new Date(e.ts).toLocaleString()
+      const reason = e.reason || t('journal_no_reason')
+      const itemsHtml = (e.items ?? []).map((item: any) => {
+        const icon = item.status === 'closed' ? '✓' : item.status === 'failed' ? '✗' : '⊘'
+        const iconClass = item.status === 'closed' ? 'ok' : item.status === 'failed' ? 'err' : 'warn'
+        const errorHtml = item.error ? `<span class="journal-item-error">${escapeHtml(item.error)}</span>` : ''
+        return `
+          <div class="journal-item">
+            <span class="journal-item-icon ${iconClass}">${icon}</span>
+            <span class="journal-item-path" title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</span>
+            <span class="journal-item-user">${escapeHtml(item.user)}</span>
+            ${errorHtml}
+          </div>
+        `
+      }).join('')
+
+      return `
+        <div class="journal-entry" data-id="${e.ts}">
+          <div class="journal-entry-header">
+            <span class="journal-entry-time">${time}</span>
+            <span class="journal-entry-server">${escapeHtml(e.server)}</span>
+            <span class="journal-entry-reason" title="${escapeHtml(reason)}">${escapeHtml(reason)}</span>
+            <div class="journal-entry-counts">
+              <span class="ok">${e.closed}✓</span>
+              ${e.failed > 0 ? `<span class="err">${e.failed}✗</span>` : ''}
+              ${e.skipped > 0 ? `<span class="warn">${e.skipped}⊘</span>` : ''}
+            </div>
+          </div>
+          <div class="journal-entry-details">
+            ${itemsHtml}
+          </div>
+        </div>
+      `
+    }).join('')
+
+    // Toggle expand on click
+    listEl.querySelectorAll('.journal-entry').forEach((el: Element) => {
+      el.addEventListener('click', () => {
+        el.classList.toggle('expanded')
+      })
+    })
+  } catch (err) {
+    listEl.innerHTML = `<div class="journal-empty">${t('journal_error')}: ${err}</div>`
+  }
+}
+
+journalBtn.addEventListener('click', showJournal)
+
 // Initial render
 loadColWidths()
 initResize()
@@ -663,6 +808,7 @@ function applyLang() {
   renderScopeChips()
   renderGrid()
   statusUpdated.textContent = lastUpdated ? t('status_updated', { time: lastUpdated }) : t('status_never')
+  journalBtn.title = t('btn_journal')
 }
 
 langToggle.addEventListener('click', () => {

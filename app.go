@@ -94,7 +94,7 @@ func (a *App) ListFiles(server string) ([]FileRow, error) {
 
 // CloseFiles closes selected files with revalidation and logs to journal
 func (a *App) CloseFiles(server string, keys []FileKeyJSON, reason string) (CloseReport, error) {
-	report := CloseReport{}
+	report := CloseReport{Results: []CloseResult{}}
 
 	smbKeys := make([]smb.FileKey, len(keys))
 	for i, k := range keys {
@@ -256,7 +256,7 @@ func (a *App) GetJournalEntries(server string, limit int) ([]JournalEntry, error
 
 	result := make([]JournalEntry, len(entries))
 	for i, e := range entries {
-		items := make([]JournalItem, len(e.Items))
+		items := make([]JournalItem, 0, len(e.Items))
 		for j, item := range e.Items {
 			items[j] = JournalItem{
 				ID:     item.ID,
@@ -295,6 +295,56 @@ func (a *App) GetJournalStats() (JournalStats, error) {
 		TotalFailed:  stats.TotalFailed,
 		TotalSkipped: stats.TotalSkipped,
 	}, nil
+}
+
+// ExportJournalCSV shows a save dialog and writes journal entries as CSV.
+func (a *App) ExportJournalCSV(server string) (string, error) {
+	entries, err := journal.ReadEntriesByServer(server, 0)
+	if err != nil {
+		return "", err
+	}
+	if len(entries) == 0 {
+		return "", nil
+	}
+
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "Export Journal CSV",
+		DefaultFilename: fmt.Sprintf("smblens_journal_%s.csv", time.Now().Format("2006-01-02_15-04")),
+		Filters:         []runtime.FileFilter{{DisplayName: "CSV files", Pattern: "*.csv"}},
+	})
+	if err != nil {
+		return "", err
+	}
+	if path == "" {
+		return "", nil
+	}
+
+	var b strings.Builder
+	b.WriteString("\xEF\xBB\xBF") // UTF-8 BOM
+	b.WriteString(csvJoin([]string{"Timestamp", "Server", "Operator", "Reason", "Attempted", "Closed", "Failed", "Skipped", "ItemID", "ItemPath", "ItemUser", "ItemLocks", "ItemStatus", "ItemError"}))
+
+	for _, e := range entries {
+		base := []string{e.Timestamp, e.Server, e.Operator, e.Reason,
+			strconv.Itoa(e.Attempted), strconv.Itoa(e.Closed),
+			strconv.Itoa(e.Failed), strconv.Itoa(e.Skipped)}
+		if len(e.Items) == 0 {
+			row := append(base, "", "", "", "", "", "")
+			b.WriteString(csvJoin(row))
+		} else {
+			for _, item := range e.Items {
+				row := append(base,
+					strconv.FormatUint(uint64(item.ID), 10),
+					item.Path, item.User,
+					strconv.Itoa(item.Locks), item.Status, item.Error)
+				b.WriteString(csvJoin(row))
+			}
+		}
+	}
+
+	if err := os.WriteFile(path, []byte(b.String()), 0644); err != nil {
+		return "", err
+	}
+	return path, nil
 }
 
 // getOperator returns the current Windows username
