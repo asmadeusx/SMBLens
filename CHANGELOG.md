@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-16
+
+### Added
+- Update checker: queries GitHub releases/latest on startup, shows a badge next to
+  the version number in the status bar (fail-silent on any network error).
+  States: "Last version" (neutral, non-clickable) or "Update available" (accent,
+  opens releases page in default browser via Wails BrowserOpenURL).
+  Semver comparison: 1.0.10 > 1.0.9.
+
 ## [1.0.7] - 2026-12-16
 
 ### Added

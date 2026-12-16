@@ -1,5 +1,5 @@
 import './style.css'
-import { ListFiles, CloseFiles, GetVersion, ExportCSV, GetJournalEntries, GetJournalStats, ExportJournalCSV, ExportJournalJSON, ExportJSON, GetRetentionDays, SetRetentionDays, ClearJournal } from '../wailsjs/go/main/App'
+import { ListFiles, CloseFiles, GetVersion, ExportCSV, GetJournalEntries, GetJournalStats, ExportJournalCSV, ExportJournalJSON, ExportJSON, GetRetentionDays, SetRetentionDays, ClearJournal, CheckForUpdate } from '../wailsjs/go/main/App'
 import { t, getLang, setLang } from './i18n'
 
 
@@ -787,9 +787,27 @@ if (lastServer && !serverInput.value) serverInput.value = lastServer
 statusCounts.textContent = '0 files'
 statusUpdated.textContent = 'Updated: never'
 
-// Load version
-GetVersion().then(v => {
+// Load version + check for updates
+const updateBadge = document.querySelector<HTMLSpanElement>('#updateBadge')!
+Promise.all([
+  GetVersion(),
+  CheckForUpdate().catch(() => null),
+]).then(([v, upd]) => {
   appVersion.textContent = `v${v}`
+  if (upd) {
+    updateBadge.hidden = false
+    if (upd.available) {
+      updateBadge.className = 'update-badge new'
+      updateBadge.textContent = t('update_available')
+      updateBadge.title = `${t('update_got_to_release')} v${upd.latest}`
+      updateBadge.onclick = () => (window as any).runtime.BrowserOpenURL(upd.url)
+    } else {
+      updateBadge.className = 'update-badge ok'
+      updateBadge.textContent = t('update_uptodate')
+      updateBadge.title = ''
+      updateBadge.onclick = null
+    }
+  }
 }).catch(() => {
   appVersion.textContent = 'v?'
 })
@@ -966,6 +984,11 @@ function applyLang() {
   renderGrid()
   statusUpdated.textContent = lastUpdated ? t('status_updated', { time: lastUpdated }) : t('status_never')
   journalBtn.title = t('btn_journal')
+  if (!updateBadge.hidden) {
+  updateBadge.textContent = updateBadge.classList.contains('new')
+    ? t('update_available')
+    : t('update_uptodate')
+  }
 }
 
 langToggle.addEventListener('click', () => {

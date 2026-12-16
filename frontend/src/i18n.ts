@@ -73,6 +73,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     journal_clear_confirm: 'All journal entries will be deleted (total: {n}). This cannot be undone. Export CSV/JSON first if you need the history.',
     journal_cleared: 'Journal cleared (deleted: {n})',
     journal_purged: 'Removed by retention: {n}',
+    update_available: 'Update available',
+    update_uptodate: 'Last version',
+    update_got_to_release: 'Go to release',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -147,6 +150,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     journal_clear_confirm: 'Будут удалены все записи журнала (всего: {n}). Действие необратимо. Нужна история — сначала сделайте экспорт CSV/JSON.',
     journal_cleared: 'Журнал очищен (удалено: {n})',
     journal_purged: 'По сроку хранения удалено: {n}',
+    update_available: 'Доступно обновление',
+    update_uptodate: 'Последняя версия',
+    update_got_to_release: 'Перейти к релизу',
   }
 }
 

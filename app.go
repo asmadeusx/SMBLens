@@ -14,6 +14,7 @@ import (
 	"smblens/internal/netapi"
 	"smblens/internal/smb"
 	"smblens/internal/store"
+	"smblens/internal/updater"
 	"smblens/internal/version"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -405,6 +406,12 @@ func (a *App) SetRetentionDays(days int) (int64, error) {
 // ClearJournal removes all journal entries; returns deleted count.
 func (a *App) ClearJournal() (int64, error) {
 	return journal.Clear()
+}
+
+// CheckForUpdate queries GitHub for the newest release and returns the comparison.
+// Any network / parse error is returned; frontend hides the badge in that case.
+func (a *App) CheckForUpdate() (updater.Result, error) {
+	return updater.Latest(version.Version)
 }
 
 // getOperator returns the current Windows username
