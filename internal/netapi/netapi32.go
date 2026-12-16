@@ -9,6 +9,7 @@ var (
 	procNetFileEnum      = dll.NewProc("NetFileEnum")
 	procNetFileClose     = dll.NewProc("NetFileClose")
 	procNetApiBufferFree = dll.NewProc("NetApiBufferFree")
+	procNetSessionEnum   = dll.NewProc("NetSessionEnum")
 )
 
 const (

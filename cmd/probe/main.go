@@ -58,8 +58,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	clients, sessErr := netapi.ClientsByUser(*server)
+	if sessErr != nil {
+		fmt.Fprintln(os.Stderr, "sessions:", sessErr)
+	}
+
 	w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-	fmt.Fprintln(w, "ID\tPATH\tUSER\tLOCKS\tMODE")
+	fmt.Fprintln(w, "ID\tPATH\tUSER\tCLIENT\tLOCKS\tMODE")
 	count := 0
 	for _, f := range files {
 		if *userFilter != "" && !strings.Contains(strings.ToLower(f.User), strings.ToLower(*userFilter)) {
@@ -69,7 +74,7 @@ func main() {
 		if f.Permissions&netapi.PermWrite != 0 {
 			mode = "Write+Read"
 		}
-		fmt.Fprintf(w, "%d\t%s\t%s\t%d\t%s\n", f.ID, f.Path, f.User, f.Locks, mode)
+		fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%d\t%s\n", f.ID, f.Path, f.User, clients[strings.ToLower(f.User)], f.Locks, mode)
 		count++
 	}
 	w.Flush()

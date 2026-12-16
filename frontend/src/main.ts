@@ -209,7 +209,7 @@ function renderGrid() {
         <td><input type="checkbox" class="row-check" data-id="${f.id}" ${checked}></td>
         <td class="mono" title="${escapeHtml(f.path)}">${searchScope.has('path') ? highlightText(f.path, tokens) : escapeHtml(f.path)}</td>
         <td>${searchScope.has('user') ? highlightText(f.user, tokens) : escapeHtml(f.user)}</td>
-        <td><span class="badge client">${searchScope.has('client') ? highlightText(f.client, tokens) : escapeHtml(f.client)}</span></td>
+        <td><span class="badge client" title="${escapeHtml(f.client)}">${f.client ? (searchScope.has('client') ? highlightText(f.client, tokens) : escapeHtml(f.client)) : '—'}</span></td>
         <td><span class="badge ${f.mode === 'Write+Read' ? 'rw' : 'read'}">${searchScope.has('mode') ? highlightText(f.mode, tokens) : escapeHtml(f.mode)}</span></td>
         <td>${f.locks > 0 ? `<span class="badge locks">${f.locks}</span>` : '0'}</td>
       </tr>

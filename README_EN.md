@@ -8,7 +8,7 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 
 ## Features
 
-- **Real-time file list** — view all open files on a remote SMB server with path, user, client type, open mode, and lock count
+- **Real-time file list** — view all open files on a remote SMB server with path, user, client (IP/hostname), open mode, and lock count
 - **Safe close with revalidation** — files are rechecked against a fresh snapshot before closing; gone/stale entries are skipped automatically
 - **Search and filters** — multi-token search across columns (path, user, client, mode, locks), "locked only" filter, column scope selector
 - **Bulk close** — select multiple files, confirm with stats (files/users/locks), optional reason field for audit

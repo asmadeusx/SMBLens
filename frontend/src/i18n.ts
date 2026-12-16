@@ -3,7 +3,7 @@ export type Lang = 'en' | 'ru'
 const DICT: Record<Lang, Record<string, string>> = {
   en: {
     btn_lang: 'Switch language',
-    col_path: 'Path\\Open file', col_user: 'User', col_client: 'Client type',
+    col_path: 'Path\\Open file', col_user: 'User', col_client: 'Client',
     col_mode: 'Open mode', col_locks: 'Locks',
     server_placeholder: 'Server DNS or IP...',
     search_placeholder: 'Keywords (space-separated)...',
@@ -17,7 +17,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     status_updated: 'Updated: {time}', status_never: 'Updated: never',
     files: 'file|files', users: 'user|users', locks: 'lock|locks',
     search_scope_title: 'Search in columns',
-    scope_path: 'Path', scope_user: 'User', scope_client: 'Client type',
+    scope_path: 'Path', scope_user: 'User', scope_client: 'Client',
     scope_mode: 'Open mode', scope_locks: 'Locks',
     theme_dark: 'Theme: Dark', theme_light: 'Theme: Light',
     close_title: 'Close {n} {files}?',
@@ -59,7 +59,7 @@ const DICT: Record<Lang, Record<string, string>> = {
   },
   ru: {
     btn_lang: 'Сменить язык',
-    col_path: 'Путь открытого файла', col_user: 'Пользователь', col_client: 'Тип клиента',
+    col_path: 'Путь открытого файла', col_user: 'Пользователь', col_client: 'Клиент',
     col_mode: 'Режим открытия', col_locks: 'Блокировки',
     server_placeholder: 'DNS или IP сервера...',
     search_placeholder: 'Ключевые слова (через пробел)...',
@@ -74,7 +74,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     files: 'файл|файла|файлов', users: 'пользователь|пользователя|пользователей',
     locks: 'блокировка|блокировки|блокировок',
     search_scope_title: 'Искать в столбцах',
-    scope_path: 'Путь', scope_user: 'Пользователь', scope_client: 'Тип клиента',
+    scope_path: 'Путь', scope_user: 'Пользователь', scope_client: 'Клиент',
     scope_mode: 'Режим', scope_locks: 'Блокировки',
     theme_dark: 'Тема: Тёмная', theme_light: 'Тема: Светлая',
     close_title: 'Закрыть {n} {files}?',

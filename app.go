@@ -81,6 +81,13 @@ func (a *App) ListFiles(server string) ([]FileRow, error) {
 		return nil, err
 	}
 
+	// Client info is enrichment only: if sessions are unavailable,
+	// the file list must still work (Client empty -> "—" in UI).
+	clients, sessErr := netapi.ClientsByUser(server)
+	if sessErr != nil {
+		fmt.Fprintf(os.Stderr, "sessions enum error: %v\n", sessErr)
+	}
+
 	rows := make([]FileRow, len(files))
 	for i, f := range files {
 		mode := "Read"
@@ -91,7 +98,7 @@ func (a *App) ListFiles(server string) ([]FileRow, error) {
 			ID:     f.ID,
 			Path:   f.Path,
 			User:   f.User,
-			Client: "Windows", // default until sessions layer
+			Client: clients[strings.ToLower(f.User)],
 			Mode:   mode,
 			Locks:  int(f.Locks),
 		}

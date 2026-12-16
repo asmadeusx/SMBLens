@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-16
+
+### Added
+- Real client identification: Client column shows client IP/hostname via NetSessionEnum
+  (multiple sessions per user are joined); cmd/probe prints CLIENT column
+
+### Changed
+- "Client type" column renamed to "Client" (RU/EN); unavailable client shown as —
+- Session enumeration is best-effort: file list keeps working if sessions are unavailable
+
 ## [1.0.3] - 2026-12-16
 
 ### Added
