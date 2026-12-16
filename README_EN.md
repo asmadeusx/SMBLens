@@ -121,6 +121,7 @@ Delete      Close selected files
 Ctrl+A      Select all visible files
 Esc         Close modal / clear search
 ?           Show keyboard shortcuts help
+Ctrl+J      Open the operation journal
 ```
 
 # License
