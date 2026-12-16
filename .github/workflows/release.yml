@@ -58,29 +58,38 @@ jobs:
 
           Write-Host "Artifacts:"
           Get-ChildItem "${base}*" | Format-Table Name, Length
+            - name: Extract changelog section
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          $changelog = Get-Content -Raw CHANGELOG.md
+          $lines = $changelog -split "`n"
+          $inSection = $false
+          $sectionLines = @()
+
+          foreach ($line in $lines) {
+            if ($line -match "^## \[$ver\]") {
+              $inSection = $true
+              continue
+            }
+            if ($inSection -and $line -match "^## \[") {
+              break
+            }
+            if ($inSection) {
+              $sectionLines += $line
+            }
+          }
+
+          $section = ($sectionLines -join "`n").Trim()
+          Set-Content -Path changelog-section.md -Value $section -Encoding utf8
+          Write-Host "Changelog section for v$ver:"
+          Get-Content changelog-section.md
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: SMBLens ${{ github.ref_name }}
-          body: |
-            ## SMBLens ${{ github.ref_name }}
-
-            ### Installation
-            1. Download `SMBLens-${{ steps.version.outputs.version }}.zip` (or `.7z`) from the assets below
-            2. Extract and run `SMBLens.exe` as Administrator
-            3. Enter your server DNS/IP and click Refresh
-
-            ### Verify integrity
-            Download `SMBLens-${{ steps.version.outputs.version }}-SHA256.txt` and compare with:
-            ```
-            certutil -hashfile SMBLens.exe SHA256
-            ```
-
-            ### Requirements
-            - Windows 10/11 (amd64)
-            - Administrator privileges
-            - Admin rights on the target SMB server
+          body_path: changelog-section.md
           files: |
             SMBLens-${{ steps.version.outputs.version }}.zip
             SMBLens-${{ steps.version.outputs.version }}.7z
