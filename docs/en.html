@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SMBLens — view and close SMB open files</title>
-  <meta name="description" content="Lightweight desktop tool for Windows admins: view and close open files on SMB servers. A modern replacement for the MMC 'Open Files' snap-in.">
+  <meta name="description"
+    content="Lightweight desktop tool for Windows admins: view and close open files on SMB servers. A modern replacement for the MMC 'Open Files' snap-in.">
 
   <link rel="alternate" hreflang="ru" href="index.html">
   <link rel="alternate" hreflang="en" href="./">
@@ -22,6 +24,7 @@
   <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
   <header class="site-header">
     <div class="container header-inner">
@@ -51,14 +54,18 @@
         <div class="hero-text reveal">
           <span class="badge-hero">Portable · single exe</span>
           <h1>SMB open files — <span class="grad">under control</span></h1>
-          <p class="lead">A lightweight tool for Windows admins. View and close open files on SMB servers — a modern replacement for the MMC "Open Files" snap-in (<code>fsmgmt.msc</code>).</p>
+          <p class="lead">A lightweight tool for Windows admins. View and close open files on SMB servers — a modern
+            replacement for the MMC "Open Files" snap-in (<code>fsmgmt.msc</code>).</p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest">Download SMBLens.exe</a>
-            <a class="btn btn-ghost" href="https://github.com/asmadeusx/SMBLens" target="_blank" rel="noopener">Source</a>
+            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest">Download
+              SMBLens.exe</a>
+            <a class="btn btn-ghost" href="https://github.com/asmadeusx/SMBLens" target="_blank"
+              rel="noopener">Source</a>
           </div>
         </div>
         <div class="hero-img reveal">
-          <img src="img/hero_dark.png" alt="SMBLens main screen: thousands of open files on server fpr-host" loading="eager">
+          <img src="img/hero_dark.png" alt="SMBLens main screen: thousands of open files on server fpr-host"
+            loading="eager">
         </div>
       </div>
     </section>
@@ -72,6 +79,7 @@
             <li>No search across thousands of rows</li>
             <li>Closing "blind" — the file may have already released</li>
             <li>No stats: who holds how many locks</li>
+            <li>No history of closes — who closed what and when</li>
           </ul>
         </div>
         <div class="reveal">
@@ -81,6 +89,7 @@
             <li>Search with highlighting across chosen columns</li>
             <li>Revalidation before close — stale entries skipped</li>
             <li>Files / users / locks counters in one click</li>
+            <li>Operation journal next to the exe — searchable, exportable, retention-configurable</li>
           </ul>
         </div>
       </div>
@@ -90,15 +99,48 @@
       <div class="container">
         <h2 class="section-title reveal">Features</h2>
         <div class="grid">
-          <article class="card reveal"><h3>Live list</h3><p>Path, user, client (IP/hostname), mode and lock count — refreshed on a 5/10/30&nbsp;s timer.</p></article>
-          <article class="card reveal"><h3>Safe close</h3><p>Each close re-checks against a fresh snapshot. Gone or changed files are skipped.</p></article>
-          <article class="card reveal"><h3>Search &amp; filters</h3><p>Multiple space-separated terms, configurable search columns, "locked only" mode.</p></article>
-          <article class="card reveal"><h3>Bulk close</h3><p>Select several files, confirm with stats and an optional reason for audit.</p></article>
-          <article class="card reveal"><h3>Custom columns</h3><p>Drag borders, double-click to reset, widths persist across sessions.</p></article>
-          <article class="card reveal"><h3>Themes &amp; language</h3><p>Light / dark, RU / EN with correct pluralization. Choices are remembered.</p></article>
-          <article class="card reveal"><h3>CSV and JSON export</h3><p>Filtered view in UTF-8 with BOM. The operation journal exports to CSV and JSON.</p></article>
-          <article class="card reveal"><h3>Shortcuts</h3><p>F5, Ctrl+F, Delete, Ctrl+A, Esc, ? — all within reach.</p></article>
-          <article class="card reveal"><h3>Operation journal</h3><p>Every close lands in SQLite next to the exe: who, when, what and why. In-app viewer, CSV/JSON export, 30-day auto-purge.</p></article>
+          <article class="card reveal">
+            <h3>Live list</h3>
+            <p>Path, user, client (IP/hostname), mode and lock count — refreshed on a 5/10/30&nbsp;s timer.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Safe close</h3>
+            <p>Each close re-checks against a fresh snapshot. Gone or changed files are skipped.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Search &amp; filters</h3>
+            <p>Multiple space-separated terms, configurable search columns, "locked only" mode.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Bulk close</h3>
+            <p>Select several files, confirm with stats and an optional reason for audit.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Custom columns</h3>
+            <p>Drag borders, double-click to reset, widths persist across sessions.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Themes &amp; language</h3>
+            <p>Light / dark, RU / EN with correct pluralization. Choices are remembered.</p>
+          </article>
+          <article class="card reveal">
+            <h3>CSV and JSON export</h3>
+            <p>The filtered file list and the operation journal — in UTF-8 with BOM (CSV) or pretty-print (JSON).</p>
+          </article>
+          <article class="card reveal">
+            <h3>Shortcuts</h3>
+            <p>F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ? — all within reach. Help on "?".</p>
+          </article>
+          <article class="card reveal">
+            <h3>Operation journal</h3>
+            <p>Every close lands in SQLite next to the exe: who, when, what and why. Viewer with multi-word search,
+              CSV/JSON export, retention 7/30/90 days or "do not clean".</p>
+          </article>
+          <article class="card reveal">
+            <h3>Live list</h3>
+            <p>Path, user, client (IP/hostname), mode and lock count — refreshed on a 5/10/30&nbsp;s timer. Server field
+              autocompletes from recent entries and restores the last server on start.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -107,8 +149,10 @@
       <div class="container split">
         <div class="reveal">
           <h2>Close without surprises</h2>
-          <p>Every close passes revalidation: the tool re-enumerates and matches the key (ID + path + user). If the file already released or changed, it's marked skipped and left untouched.</p>
-          <p>The confirmation shows counters: files, users and locks affected. The "Reason" field is written to the operation journal — stored in SQLite next to the exe.</p>
+          <p>Every close passes revalidation: the tool re-enumerates and matches the key (ID + path + user). If the file
+            already released or changed, it's marked skipped and left untouched.</p>
+          <p>The confirmation shows counters: files, users and locks affected. The "Reason" field is written to the
+            operation journal — stored in SQLite next to the exe.</p>
         </div>
         <div class="reveal shots">
           <img src="img/modal_confirm.png" alt="Close confirmation modal with counters and lock warning">
@@ -124,7 +168,8 @@
         </div>
         <div class="reveal">
           <h2>Find what you need instantly</h2>
-          <p>Type several words separated by spaces — rows containing all of them are matched. Search scope is configurable: path, user, client, mode, locks.</p>
+          <p>Type several words separated by spaces — rows containing all of them are matched. Search scope is
+            configurable: path, user, client, mode, locks.</p>
           <p>Matches are highlighted right in the cells. The "locked only" filter keeps active holds.</p>
         </div>
       </div>
@@ -134,7 +179,8 @@
       <div class="container split">
         <div class="reveal">
           <h2>Dark and light</h2>
-          <p>Dark by default. Light toggles with one button and is fully tuned too: badge, field and modal contrast verified.</p>
+          <p>Dark by default. Light toggles with one button and is fully tuned too: badge, field and modal contrast
+            verified.</p>
           <p>The UI is localized to Russian and English. Language and theme are saved locally and survive restarts.</p>
         </div>
         <div class="reveal shots">
@@ -149,12 +195,34 @@
         <div class="hotkeys-wrap reveal">
           <table class="hotkeys">
             <tbody>
-              <tr><td><kbd>F5</kbd></td><td>Refresh list</td></tr>
-              <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Focus search</td></tr>
-              <tr><td><kbd>Delete</kbd></td><td>Close selected</td></tr>
-              <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all visible</td></tr>
-              <tr><td><kbd>Esc</kbd></td><td>Close dialog / clear search</td></tr>
-              <tr><td><kbd>?</kbd></td><td>Show help</td></tr>
+              <tr>
+                <td><kbd>F5</kbd></td>
+                <td>Refresh list</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd>+<kbd>F</kbd></td>
+                <td>Focus search</td>
+              </tr>
+              <tr>
+                <td><kbd>Delete</kbd></td>
+                <td>Close selected</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd>+<kbd>A</kbd></td>
+                <td>Select all visible</td>
+              </tr>
+              <tr>
+                <td><kbd>Esc</kbd></td>
+                <td>Close dialog / clear search</td>
+              </tr>
+              <tr>
+                <td><kbd>?</kbd></td>
+                <td>Show help</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd>+<kbd>J</kbd></td>
+                <td>Open the operation journal</td>
+              </tr>
             </tbody>
           </table>
           <img src="img/hotkeys_help.png" alt="Keyboard shortcuts help modal">
@@ -166,12 +234,28 @@
       <div class="container narrow">
         <h2 class="section-title reveal">Install</h2>
         <ol class="steps">
-          <li class="reveal"><span class="step-n">1</span><div><h3>Download the exe</h3><p>Latest release from GitHub — one file, no installation.</p></div></li>
-          <li class="reveal"><span class="step-n">2</span><div><h3>Run as administrator</h3><p>Right-click → "Run as administrator". Without elevation the API won't return the list.</p></div></li>
-          <li class="reveal"><span class="step-n">3</span><div><h3>Point to the server</h3><p>Enter the DNS name or IP and hit "Refresh". Admin rights on the target server are required.</p></div></li>
+          <li class="reveal"><span class="step-n">1</span>
+            <div>
+              <h3>Download the exe</h3>
+              <p>Latest release from GitHub — one file, no installation.</p>
+            </div>
+          </li>
+          <li class="reveal"><span class="step-n">2</span>
+            <div>
+              <h3>Run as administrator</h3>
+              <p>Right-click → "Run as administrator". Without elevation the API won't return the list.</p>
+            </div>
+          </li>
+          <li class="reveal"><span class="step-n">3</span>
+            <div>
+              <h3>Point to the server</h3>
+              <p>Enter the DNS name or IP and hit "Refresh". Admin rights on the target server are required.</p>
+            </div>
+          </li>
         </ol>
         <div class="reveal center">
-          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest">Download SMBLens.exe</a>
+          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest">Download
+            SMBLens.exe</a>
         </div>
       </div>
     </section>
@@ -190,4 +274,5 @@
 
   <script src="js/script.js"></script>
 </body>
+
 </html>

@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="ru" data-theme="dark">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SMBLens — просмотр и закрытие открытых файлов SMB</title>
-  <meta name="description" content="Лёгкий десктопный инструмент для администраторов Windows: смотреть и закрывать открытые файлы на SMB-серверах. Современная замена оснастке MMC «Открытые файлы».">
+  <meta name="description"
+    content="Лёгкий десктопный инструмент для администраторов Windows: смотреть и закрывать открытые файлы на SMB-серверах. Современная замена оснастке MMC «Открытые файлы».">
 
   <!-- hreflang: RU default, EN alternate -->
   <link rel="alternate" hreflang="ru" href="./">
@@ -16,7 +18,8 @@
   <meta property="og:site_name" content="SMBLens">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="SMBLens — открытые файлы SMB под контролем">
-  <meta property="og:description" content="Смотрите и закрывайте открытые файлы на SMB-серверах. Безопасно, с ревалидацией.">
+  <meta property="og:description"
+    content="Смотрите и закрывайте открытые файлы на SMB-серверах. Безопасно, с ревалидацией.">
   <meta property="og:image" content="https://asmadeusx.github.io/SMBLens/img/hero_dark.png">
   <meta property="og:url" content="https://asmadeusx.github.io/SMBLens/">
   <meta name="twitter:card" content="summary_large_image">
@@ -24,6 +27,7 @@
   <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
   <header class="site-header">
     <div class="container header-inner">
@@ -54,14 +58,18 @@
         <div class="hero-text reveal">
           <span class="badge-hero">Портативный · один exe</span>
           <h1>Открытые файлы SMB — <span class="grad">под контролем</span></h1>
-          <p class="lead">Лёгкий инструмент для администраторов Windows. Смотрите и закрывайте открытые файлы на SMB-серверах — современная замена оснастке MMC «Открытые файлы» (<code>fsmgmt.msc</code>).</p>
+          <p class="lead">Лёгкий инструмент для администраторов Windows. Смотрите и закрывайте открытые файлы на
+            SMB-серверах — современная замена оснастке MMC «Открытые файлы» (<code>fsmgmt.msc</code>).</p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest">Скачать SMBLens.exe</a>
-            <a class="btn btn-ghost" href="https://github.com/asmadeusx/SMBLens" target="_blank" rel="noopener">Исходники</a>
+            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest">Скачать
+              SMBLens.exe</a>
+            <a class="btn btn-ghost" href="https://github.com/asmadeusx/SMBLens" target="_blank"
+              rel="noopener">Исходники</a>
           </div>
         </div>
         <div class="hero-img reveal">
-          <img src="img/hero_dark.png" alt="Главный экран SMBLens: список из тысяч открытых файлов на сервере fpr-host" loading="eager">
+          <img src="img/hero_dark.png" alt="Главный экран SMBLens: список из тысяч открытых файлов на сервере fpr-host"
+            loading="eager">
         </div>
       </div>
     </section>
@@ -76,6 +84,7 @@
             <li>Нет поиска по тысячам строк</li>
             <li>Закрытие «вслепую» — файл мог уже закрыться сам</li>
             <li>Нет статистики: кто и сколько держит блокировок</li>
+            <li>Нет истории закрытий — кто, когда и что закрывал</li>
           </ul>
         </div>
         <div class="reveal">
@@ -85,6 +94,7 @@
             <li>Поиск с подсветкой по выбранным столбцам</li>
             <li>Ревалидация перед закрытием — устаревшие пропускаются</li>
             <li>Счётчики файлов / пользователей / блокировок в один клик</li>
+            <li>Журнал операций рядом с exe — с поиском, экспортом и настраиваемым хранением</li>
           </ul>
         </div>
       </div>
@@ -95,15 +105,44 @@
       <div class="container">
         <h2 class="section-title reveal">Возможности</h2>
         <div class="grid">
-          <article class="card reveal"><h3>Живой список</h3><p>Путь, пользователь, клиент (IP/имя), режим и число блокировок — обновляется по таймеру 5/10/30&nbsp;с.</p></article>
-          <article class="card reveal"><h3>Безопасное закрытие</h3><p>Перед закрытием файл сверяется со свежим снимком. Исчезнувшие и устаревшие пропускаются.</p></article>
-          <article class="card reveal"><h3>Поиск и фильтры</h3><p>Несколько слов через пробел, выбор столбцов поиска, режим «только с блокировками».</p></article>
-          <article class="card reveal"><h3>Массовое закрытие</h3><p>Выбор нескольких файлов, подтверждение со статистикой и полем причины для аудита.</p></article>
-          <article class="card reveal"><h3>Свои столбцы</h3><p>Перетаскивание границ, двойной клик — сброс, ширина сохраняется между сессиями.</p></article>
-          <article class="card reveal"><h3>Темы и язык</h3><p>Светлая / тёмная, RU / EN с корректной плюрализацией. Выбор запоминается.</p></article>
-          <article class="card reveal"><h3>Экспорт CSV или JSON</h3><p>Текущее отфильтрованное представление в UTF-8 с BOM. Журнал операций экспортируется в CSV и JSON.</p></article>
-          <article class="card reveal"><h3>Горячие клавиши</h3><p>F5, Ctrl+F, Delete, Ctrl+A, Esc, ? — всё под рукой.</p></article>
-          <article class="card reveal"><h3>Журнал операций</h3><p>Каждое закрытие — в SQLite рядом с exe: кто, когда, что и почему. Просмотр в приложении, экспорт CSV/JSON, автоочистка старше 30 дней.</p></article>
+          <article class="card reveal">
+            <h3>Живой список</h3>
+            <p>Путь, пользователь, клиент (IP/имя), режим и число блокировок — обновляется по таймеру 5/10/30&nbsp;с.
+              Поле сервера с автодополнением из недавних и автоподстановкой последнего.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Безопасное закрытие</h3>
+            <p>Перед закрытием файл сверяется со свежим снимком. Исчезнувшие и устаревшие пропускаются.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Поиск и фильтры</h3>
+            <p>Несколько слов через пробел, выбор столбцов поиска, режим «только с блокировками».</p>
+          </article>
+          <article class="card reveal">
+            <h3>Массовое закрытие</h3>
+            <p>Выбор нескольких файлов, подтверждение со статистикой и полем причины для аудита.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Свои столбцы</h3>
+            <p>Перетаскивание границ, двойной клик — сброс, ширина сохраняется между сессиями.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Темы и язык</h3>
+            <p>Светлая / тёмная, RU / EN с корректной плюрализацией. Выбор запоминается.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Экспорт CSV и JSON</h3>
+            <p>Отфильтрованный список файлов и журнал операций — в UTF-8 с BOM (CSV) или pretty-print (JSON).</p>
+          </article>
+          <article class="card reveal">
+            <h3>Горячие клавиши</h3>
+            <p>F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ? — всё под рукой. Справка по «?».</p>
+          </article>
+          <article class="card reveal">
+            <h3>Журнал операций</h3>
+            <p>Каждое закрытие — в SQLite рядом с exe: кто, когда, что и почему. Просмотр с многословным поиском,
+              экспорт CSV/JSON, хранение 7/30/90 дней или «не очищать».</p>
+          </article>
         </div>
       </div>
     </section>
@@ -113,11 +152,14 @@
       <div class="container split">
         <div class="reveal">
           <h2>Закрываем без сюрпризов</h2>
-          <p>Каждое закрытие проходит ревалидацию: инструмент заново снимает список и сверяет ключ (ID + путь + пользователь). Если файл уже закрылся сам или изменился — он помечается как пропущенный и не трогается.</p>
-          <p>Подтверждение показывает счётчики: сколько файлов, пользователей и блокировок затронуто. Поле «Причина» попадает в журнал операций — он хранится в SQLite рядом с exe и переживает перезапуски.</p>
+          <p>Каждое закрытие проходит ревалидацию: инструмент заново снимает список и сверяет ключ (ID + путь +
+            пользователь). Если файл уже закрылся сам или изменился — он помечается как пропущенный и не трогается.</p>
+          <p>Подтверждение показывает счётчики: сколько файлов, пользователей и блокировок затронуто. Поле «Причина»
+            попадает в журнал операций — он хранится в SQLite рядом с exe и переживает перезапуски.</p>
         </div>
         <div class="reveal shots">
-          <img src="img/modal_confirm.png" alt="Модалка подтверждения закрытия со счётчиками и предупреждением о блокировках">
+          <img src="img/modal_confirm.png"
+            alt="Модалка подтверждения закрытия со счётчиками и предупреждением о блокировках">
           <img src="img/modal_result.png" alt="Модалка результата: закрыто, ошибок, пропущено, поэлементный список">
         </div>
       </div>
@@ -131,7 +173,8 @@
         </div>
         <div class="reveal">
           <h2>Находите нужное мгновенно</h2>
-          <p>Введите несколько слов через пробел — найдутся строки, где есть все они. Область поиска настраивается: путь, пользователь, клиент, режим, блокировки.</p>
+          <p>Введите несколько слов через пробел — найдутся строки, где есть все они. Область поиска настраивается:
+            путь, пользователь, клиент, режим, блокировки.</p>
           <p>Совпадения подсвечиваются прямо в ячейках. Фильтр «только с блокировками» оставляет активные удержания.</p>
         </div>
       </div>
@@ -142,8 +185,10 @@
       <div class="container split">
         <div class="reveal">
           <h2>Тёмная и светлая</h2>
-          <p>По умолчанию — тёмная. Светлая включается одной кнопкой и тоже полностью выверена: контраст бейджей, полей и модалок проверен.</p>
-          <p>Интерфейс переведён на русский и английский. Язык и тема сохраняются локально и не сбрасываются при перезапуске.</p>
+          <p>По умолчанию — тёмная. Светлая включается одной кнопкой и тоже полностью выверена: контраст бейджей, полей
+            и модалок проверен.</p>
+          <p>Интерфейс переведён на русский и английский. Язык и тема сохраняются локально и не сбрасываются при
+            перезапуске.</p>
         </div>
         <div class="reveal shots">
           <img src="img/hero_light.png" alt="Тот же экран в светлой теме">
@@ -158,12 +203,34 @@
         <div class="hotkeys-wrap reveal">
           <table class="hotkeys">
             <tbody>
-              <tr><td><kbd>F5</kbd></td><td>Обновить список</td></tr>
-              <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Фокус на поиск</td></tr>
-              <tr><td><kbd>Delete</kbd></td><td>Закрыть выбранные</td></tr>
-              <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Выбрать все видимые</td></tr>
-              <tr><td><kbd>Esc</kbd></td><td>Закрыть окно / сбросить поиск</td></tr>
-              <tr><td><kbd>?</kbd></td><td>Показать справку</td></tr>
+              <tr>
+                <td><kbd>F5</kbd></td>
+                <td>Обновить список</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd>+<kbd>F</kbd></td>
+                <td>Фокус на поиск</td>
+              </tr>
+              <tr>
+                <td><kbd>Delete</kbd></td>
+                <td>Закрыть выбранные</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd>+<kbd>A</kbd></td>
+                <td>Выбрать все видимые</td>
+              </tr>
+              <tr>
+                <td><kbd>Esc</kbd></td>
+                <td>Закрыть окно / сбросить поиск</td>
+              </tr>
+              <tr>
+                <td><kbd>?</kbd></td>
+                <td>Показать справку</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd>+<kbd>J</kbd></td>
+                <td>Открыть журнал операций</td>
+              </tr>
             </tbody>
           </table>
           <img src="img/hotkeys_help.png" alt="Модалка справки по горячим клавишам">
@@ -176,12 +243,28 @@
       <div class="container narrow">
         <h2 class="section-title reveal">Установка</h2>
         <ol class="steps">
-          <li class="reveal"><span class="step-n">1</span><div><h3>Скачайте exe</h3><p>Последний релиз с GitHub — один файл, установка не нужна.</p></div></li>
-          <li class="reveal"><span class="step-n">2</span><div><h3>Запустите от администратора</h3><p>Правый клик → «Запуск от имени администратора». Без повышения API не отдаст список.</p></div></li>
-          <li class="reveal"><span class="step-n">3</span><div><h3>Укажите сервер</h3><p>Введите DNS-имя или IP и нажмите «Обновить». Нужны права администратора на целевом сервере.</p></div></li>
+          <li class="reveal"><span class="step-n">1</span>
+            <div>
+              <h3>Скачайте exe</h3>
+              <p>Последний релиз с GitHub — один файл, установка не нужна.</p>
+            </div>
+          </li>
+          <li class="reveal"><span class="step-n">2</span>
+            <div>
+              <h3>Запустите от администратора</h3>
+              <p>Правый клик → «Запуск от имени администратора». Без повышения API не отдаст список.</p>
+            </div>
+          </li>
+          <li class="reveal"><span class="step-n">3</span>
+            <div>
+              <h3>Укажите сервер</h3>
+              <p>Введите DNS-имя или IP и нажмите «Обновить». Нужны права администратора на целевом сервере.</p>
+            </div>
+          </li>
         </ol>
         <div class="reveal center">
-          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest">Скачать SMBLens.exe</a>
+          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest">Скачать
+            SMBLens.exe</a>
         </div>
       </div>
     </section>
@@ -200,4 +283,5 @@
 
   <script src="js/script.js"></script>
 </body>
+
 </html>
