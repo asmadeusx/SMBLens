@@ -6,7 +6,7 @@
 
 Лёгкий десктопный инструмент для просмотра и закрытия открытых файлов на SMB-файловых серверах — современная замена классической оснастке MMC "Открытые файлы" (`fsmgmt.msc`).
 
-![SMBLens screenshot](https://raw.githubusercontent.com/asmadeusx/SMBLens/main/docs/screenshot.png)
+![SMBLens screenshot](https://raw.githubusercontent.com/asmadeusx/SMBLens/main/docs/img/hero_dark.png)
 
 ## Возможности
 

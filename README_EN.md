@@ -4,7 +4,7 @@
 
 A lightweight desktop tool to view and close open files on SMB file servers — a modern replacement for the classic "Open Files" MMC snap-in (`fsmgmt.msc`).
 
-![SMBLens screenshot](https://raw.githubusercontent.com/asmadeusx/SMBLens/main/docs/screenshot.png)
+![SMBLens screenshot](https://raw.githubusercontent.com/asmadeusx/SMBLens/main/docs/img/hero_dark.png)
 
 ## Features
 
