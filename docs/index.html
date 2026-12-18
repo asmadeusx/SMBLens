@@ -56,13 +56,12 @@
     <section class="hero">
       <div class="container hero-inner">
         <div class="hero-text reveal">
-          <span class="badge-hero">Портативный · один exe</span>
+          <span class="badge-hero">Портативный · GUI + CLI</span>
           <h1>Открытые файлы SMB — <span class="grad">под контролем</span></h1>
           <p class="lead">Лёгкий инструмент для администраторов Windows. Смотрите и закрывайте открытые файлы на
             SMB-серверах — современная замена оснастке MMC «Открытые файлы» (<code>fsmgmt.msc</code>).</p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest">Скачать
-              SMBLens.exe</a>
+            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest">Скачать SMBLens</a>
             <a class="btn btn-ghost" href="https://github.com/asmadeusx/SMBLens" target="_blank"
               rel="noopener">Исходники</a>
           </div>
@@ -142,6 +141,16 @@
             <h3>Журнал операций</h3>
             <p>Каждое закрытие — в SQLite рядом с exe: кто, когда, что и почему. Просмотр с многословным поиском,
               экспорт CSV/JSON, хранение 7/30/90 дней или «не очищать».</p>
+          </article>
+          <article class="card reveal">
+            <h3>Headless-CLI</h3>
+            <p>SMBLens-cli.exe в том же архиве: список, закрытие по фильтру, экспорт журнала — для скриптов и ночных
+              бэкапов.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Проверка обновлений</h3>
+            <p>При запуске сверяется с GitHub; бейдж «Доступно обновление» ведёт на страницу релиза. Без сети — тихо.
+            </p>
           </article>
         </div>
       </div>
@@ -245,8 +254,8 @@
         <ol class="steps">
           <li class="reveal"><span class="step-n">1</span>
             <div>
-              <h3>Скачайте exe</h3>
-              <p>Последний релиз с GitHub — один файл, установка не нужна.</p>
+              <h3>Скачайте архив</h3>
+              <p>Последний релиз с GitHub — zip/7z с GUI и CLI; распакуйте в одну папку, установка не нужна.</p>
             </div>
           </li>
           <li class="reveal"><span class="step-n">2</span>
@@ -263,8 +272,7 @@
           </li>
         </ol>
         <div class="reveal center">
-          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest">Скачать
-            SMBLens.exe</a>
+          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest">Скачать SMBLens</a>
         </div>
       </div>
     </section>

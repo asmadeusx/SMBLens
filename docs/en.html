@@ -52,13 +52,12 @@
     <section class="hero">
       <div class="container hero-inner">
         <div class="hero-text reveal">
-          <span class="badge-hero">Portable · single exe</span>
+          <span class="badge-hero">Portable · GUI + CLI</span>
           <h1>SMB open files — <span class="grad">under control</span></h1>
           <p class="lead">A lightweight tool for Windows admins. View and close open files on SMB servers — a modern
             replacement for the MMC "Open Files" snap-in (<code>fsmgmt.msc</code>).</p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest">Download
-              SMBLens.exe</a>
+            <a class="btn btn-primary" href="https://github.com/asmadeusx/SMBLens/releases/latest">Download SMBLens</a>
             <a class="btn btn-ghost" href="https://github.com/asmadeusx/SMBLens" target="_blank"
               rel="noopener">Source</a>
           </div>
@@ -137,9 +136,13 @@
               CSV/JSON export, retention 7/30/90 days or "do not clean".</p>
           </article>
           <article class="card reveal">
-            <h3>Live list</h3>
-            <p>Path, user, client (IP/hostname), mode and lock count — refreshed on a 5/10/30&nbsp;s timer. Server field
-              autocompletes from recent entries and restores the last server on start.</p>
+            <h3>Headless CLI</h3>
+            <p>SMBLens-cli.exe in the same archive: list, close by filter, journal export — for scripts and nightly
+              backups.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Update checker</h3>
+            <p>Checks GitHub on startup; an "Update available" badge links to the release page. Silent when offline.</p>
           </article>
         </div>
       </div>
@@ -236,8 +239,8 @@
         <ol class="steps">
           <li class="reveal"><span class="step-n">1</span>
             <div>
-              <h3>Download the exe</h3>
-              <p>Latest release from GitHub — one file, no installation.</p>
+              <h3>Download the archive</h3>
+              <p>Latest release from GitHub — zip/7z with GUI and CLI; extract into one folder, no installation.</p>
             </div>
           </li>
           <li class="reveal"><span class="step-n">2</span>
@@ -254,8 +257,7 @@
           </li>
         </ol>
         <div class="reveal center">
-          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest">Download
-            SMBLens.exe</a>
+          <a class="btn btn-primary btn-lg" href="https://github.com/asmadeusx/SMBLens/releases/latest">Download SMBLens</a>
         </div>
       </div>
     </section>
