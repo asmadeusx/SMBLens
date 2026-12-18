@@ -9,11 +9,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"smblens/internal/version"
 )
 
 const (
 	releasesURL = "https://api.github.com/repos/asmadeusx/SMBLens/releases/latest"
-	userAgent   = "SMBLens-UpdateChecker/1.0"
 	timeout     = 5 * time.Second
 )
 
@@ -39,7 +40,7 @@ func Latest(current string) (Result, error) {
 		return Result{}, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", "SMBLens-UpdateChecker/"+version.Version)
 
 	c := &http.Client{Timeout: timeout}
 	resp, err := c.Do(req)
