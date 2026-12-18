@@ -31,6 +31,7 @@ Filters:
   -user SUBSTR    case-insensitive substring match on user name
   -path SUBSTR    case-insensitive substring match on file path (close only)
   -locked         only files with locks > 0
+  -lang ru|en     message language (default ru)
 
 Output:
   (default)       human-readable table / per-file lines
@@ -87,14 +88,14 @@ type fileRow struct {
 	Locks  uint32 `json:"locks"`
 }
 
-func enumRows(server string) ([]fileRow, error) {
+func enumRows(server, lang string) ([]fileRow, error) {
 	files, err := netapi.EnumOpenFiles(server)
 	if err != nil {
 		return nil, err
 	}
 	clients, sessErr := netapi.ClientsByUser(server)
 	if sessErr != nil {
-		fmt.Fprintln(os.Stderr, "warning: sessions unavailable:", sessErr)
+		fmt.Fprintln(os.Stderr, "warning: sessions unavailable:", netapi.LocalizeMessage(sessErr.Error(), lang))
 	}
 	rows := make([]fileRow, 0, len(files))
 	for _, f := range files {
@@ -137,7 +138,12 @@ func cmdList(args []string) int {
 	asJSON := fs.Bool("json", false, "JSON output")
 	asCSV := fs.Bool("csv", false, "CSV output (UTF-8 BOM)")
 	out := fs.String("out", "", "write output to file instead of stdout")
+	lang := fs.String("lang", "ru", "message language: ru|en")
 	if err := fs.Parse(args); err != nil {
+		return 1
+	}
+	if *lang != "ru" && *lang != "en" {
+		fmt.Fprintln(os.Stderr, "error: -lang must be ru or en")
 		return 1
 	}
 	if *asJSON && *asCSV {
@@ -145,9 +151,9 @@ func cmdList(args []string) int {
 		return 1
 	}
 
-	rows, err := enumRows(*server)
+	rows, err := enumRows(*server, *lang)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
+		fmt.Fprintln(os.Stderr, "error:", netapi.LocalizeMessage(err.Error(), *lang))
 		return 1
 	}
 	filtered := make([]fileRow, 0, len(rows))
@@ -218,7 +224,12 @@ func cmdClose(args []string) int {
 	yes := fs.Bool("yes", false, "REQUIRED: explicit confirmation (safety for scripts)")
 	reason := fs.String("reason", "", "reason recorded in the operation journal")
 	asJSON := fs.Bool("json", false, "JSON report to stdout")
+	lang := fs.String("lang", "ru", "message language: ru|en")
 	if err := fs.Parse(args); err != nil {
+		return 1
+	}
+	if *lang != "ru" && *lang != "en" {
+		fmt.Fprintln(os.Stderr, "error: -lang must be ru or en")
 		return 1
 	}
 	if !*yes {
@@ -226,9 +237,9 @@ func cmdClose(args []string) int {
 		return 1
 	}
 
-	rows, err := enumRows(*server)
+	rows, err := enumRows(*server, *lang)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
+		fmt.Fprintln(os.Stderr, "error:", netapi.LocalizeMessage(err.Error(), *lang))
 		return 1
 	}
 	var keys []smb.FileKey
@@ -244,7 +255,7 @@ func cmdClose(args []string) int {
 
 	report := closeReport{Items: []closeItem{}}
 	if len(keys) == 0 {
-		printCloseReport(report, *asJSON)
+		printCloseReport(report, *asJSON, *lang)
 		if !*asJSON {
 			fmt.Println("nothing to close")
 		}
@@ -254,7 +265,7 @@ func cmdClose(args []string) int {
 	ctx := context.Background()
 	plan, err := smb.BuildPlan(ctx, *server, keys)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
+		fmt.Fprintln(os.Stderr, "error:", netapi.LocalizeMessage(err.Error(), *lang))
 		return 1
 	}
 	results := smb.ExecutePlan(ctx, *server, plan)
@@ -290,14 +301,14 @@ func cmdClose(args []string) int {
 		journal.Close()
 	}
 
-	printCloseReport(report, *asJSON)
+	printCloseReport(report, *asJSON, *lang)
 	if report.Failed > 0 {
 		return 2
 	}
 	return 0
 }
 
-func printCloseReport(r closeReport, asJSON bool) {
+func printCloseReport(r closeReport, asJSON bool, lang string) {
 	if asJSON {
 		data, _ := json.MarshalIndent(r, "", "  ")
 		fmt.Println(string(data))
@@ -315,7 +326,7 @@ func printCloseReport(r closeReport, asJSON bool) {
 		}
 		line := fmt.Sprintf("%s %s (%s)", mark, it.Path, it.User)
 		if it.Error != "" {
-			line += " — " + it.Error
+			line += " — " + netapi.LocalizeMessage(it.Error, lang)
 		}
 		fmt.Println(line)
 	}
@@ -327,7 +338,12 @@ func cmdJournalExport(args []string) int {
 	format := fs.String("format", "csv", "output format: csv|json")
 	server := fs.String("server", "", "filter by server (empty = all)")
 	out := fs.String("out", "", "write output to file instead of stdout")
+	lang := fs.String("lang", "ru", "message language: ru|en")
 	if err := fs.Parse(args); err != nil {
+		return 1
+	}
+	if *lang != "ru" && *lang != "en" {
+		fmt.Fprintln(os.Stderr, "error: -lang must be ru or en")
 		return 1
 	}
 	if *format != "csv" && *format != "json" {
@@ -335,14 +351,14 @@ func cmdJournalExport(args []string) int {
 		return 1
 	}
 	if err := journal.InitDB(); err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
+		fmt.Fprintln(os.Stderr, "error:", netapi.LocalizeMessage(err.Error(), *lang))
 		return 1
 	}
 	defer journal.Close()
 
 	entries, err := journal.ReadEntriesByServer(*server, 0)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
+		fmt.Fprintln(os.Stderr, "error:", netapi.LocalizeMessage(err.Error(), *lang))
 		return 1
 	}
 	if len(entries) == 0 {
