@@ -54,16 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.7] - 2026-12-16
 
-### Added
-- 
-
 ### Changed
 - Landing page (RU/EN) brought in line with v1.0.6 features: recent servers, journal
   multi-word search and configurable retention, Ctrl+J shortcut, journal mention in
   "Sound familiar?" / "With SMBLens" blocks
-
-### Fixed
-- 
 
 ## [1.0.6] - 2026-12-16
 
