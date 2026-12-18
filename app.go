@@ -263,6 +263,9 @@ func (a *App) GetJournalEntries(server string, limit int) ([]JournalEntry, error
 
 // GetJournalStats returns journal statistics
 func (a *App) GetJournalStats() (JournalStats, error) {
+	if a.journalErr != nil {
+		return JournalStats{}, a.journalErr
+	}
 	stats, err := journal.GetStats()
 	if err != nil {
 		return JournalStats{}, err
