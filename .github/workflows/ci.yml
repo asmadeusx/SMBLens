@@ -23,6 +23,8 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test ./...
+      - name: Build CLI
+        run: go build -o build/bin/SMBLens-cli.exe ./cmd/cli
       - name: Install Wails
         run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
       - name: Build (generates bindings + compiles frontend)
