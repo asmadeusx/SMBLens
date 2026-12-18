@@ -188,24 +188,12 @@ func (a *App) ExportCSV(rows []FileRow) (string, error) {
 	b.WriteString("\xEF\xBB\xBF") // UTF-8 BOM for Excel
 	b.WriteString(journal.CSVLine([]string{"Path", "User", "Client", "Mode", "Locks", "ID"}))
 	for _, r := range rows {
-		b.WriteString(csvJoin([]string{r.Path, r.User, r.Client, r.Mode, strconv.Itoa(r.Locks), strconv.FormatUint(uint64(r.ID), 10)}))
+		b.WriteString(journal.CSVLine([]string{r.Path, r.User, r.Client, r.Mode, strconv.Itoa(r.Locks), strconv.FormatUint(uint64(r.ID), 10)}))
 	}
 	if err := os.WriteFile(path, []byte(b.String()), 0644); err != nil {
 		return "", err
 	}
 	return path, nil
-}
-
-// csvJoin builds one RFC-4180 CSV line.
-func csvJoin(fields []string) string {
-	out := make([]string, len(fields))
-	for i, f := range fields {
-		if strings.ContainsAny(f, ",\"\n\r") {
-			f = `"` + strings.ReplaceAll(f, `"`, `""`) + `"`
-		}
-		out[i] = f
-	}
-	return strings.Join(out, ",") + "\r\n"
 }
 
 // JournalEntry is the frontend-safe counterpart of journal.Entry
