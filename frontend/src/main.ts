@@ -550,10 +550,12 @@ function hideContextMenu() {
 // Journal
 let journalCache: any[] = []
 let journalTokens: string[] = []
+let journalServers = new Set<string>()
 
 async function showJournal() {
   journalCache = []
   journalTokens = []
+  journalServers.clear()
   const overlay = document.createElement('div')
   overlay.className = 'modal-overlay'
   overlay.innerHTML = `
@@ -706,12 +708,12 @@ async function loadJournalEntries(server: string, overlay: HTMLElement) {
       return
     }
 
-    // Populate server filter
-    const servers = new Set(journalCache.map((e: any) => e.server))
+    // Populate server filter (accumulate so options survive server filtering)
+    journalCache.forEach((e: any) => journalServers.add(e.server))
     const filterEl = overlay.querySelector<HTMLSelectElement>('#journalServerFilter')!
     const currentVal = filterEl.value
     filterEl.innerHTML = `<option value="">${t('journal_all_servers')}</option>` +
-      Array.from(servers).map(s => `<option value="${s}" ${s === currentVal ? 'selected' : ''}>${s}</option>`).join('')
+      Array.from(journalServers).sort().map(s => `<option value="${s}" ${s === currentVal ? 'selected' : ''}>${s}</option>`).join('')
 
     renderJournalList(overlay)
   } catch (err) {
