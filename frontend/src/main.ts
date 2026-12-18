@@ -552,6 +552,8 @@ let journalCache: any[] = []
 let journalTokens: string[] = []
 
 async function showJournal() {
+  journalCache = []
+  journalTokens = []
   const overlay = document.createElement('div')
   overlay.className = 'modal-overlay'
   overlay.innerHTML = `
