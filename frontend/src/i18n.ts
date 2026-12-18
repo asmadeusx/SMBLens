@@ -3,7 +3,7 @@ export type Lang = 'en' | 'ru'
 const DICT: Record<Lang, Record<string, string>> = {
   en: {
     btn_lang: 'Switch language',
-    col_path: 'Path\\Open file', col_user: 'User', col_client: 'Client',
+    col_path: 'Open file path', col_user: 'User', col_client: 'Client',
     col_mode: 'Open mode', col_locks: 'Locks',
     server_placeholder: 'Server DNS or IP...',
     search_placeholder: 'Keywords (space-separated)...',
