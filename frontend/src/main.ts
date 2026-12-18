@@ -98,13 +98,13 @@ function rememberServer(srv: string) {
 async function loadFiles() {
   const srv = serverInput.value.trim()
   if (!srv) {
-    alert('Enter server name or IP')
+    alert(t('err_server_required'))
     return
   }
   server = srv
 
   refreshBtn.disabled = true
-  refreshBtn.textContent = 'Loading...'
+  refreshBtn.textContent = t('loading')
 
   try {
     files = await ListFiles(server)
@@ -788,8 +788,6 @@ renderGrid()
 renderRecentServers()
 const lastServer = localStorage.getItem(LAST_SERVER_KEY)
 if (lastServer && !serverInput.value) serverInput.value = lastServer
-statusCounts.textContent = '0 files'
-statusUpdated.textContent = 'Updated: never'
 
 // Load version + check for updates
 const updateBadge = document.querySelector<HTMLSpanElement>('#updateBadge')!
@@ -824,17 +822,12 @@ const THEME_ICONS: Record<Theme, string> = {
   light: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
 }
 
-const THEME_LABEL: Record<Theme, string> = {
-  dark: 'Theme: Dark',
-  light: 'Theme: Light'
-}
-
 function applyTheme(theme: Theme) {
   const effective = theme || 'dark'
   document.body.classList.toggle('light', effective === 'light')
   localStorage.setItem('smblens.theme', effective)
   themeToggle.innerHTML = THEME_ICONS[effective]
-  themeToggle.title = THEME_LABEL[effective]
+  themeToggle.title = t(effective === 'light' ? 'theme_light' : 'theme_dark')
 }
 
 function loadTheme() {

@@ -76,6 +76,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     update_available: 'Update available',
     update_uptodate: 'Last version',
     update_got_to_release: 'Go to release',
+    err_server_required: 'Enter server name or IP',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -153,6 +154,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     update_available: 'Доступно обновление',
     update_uptodate: 'Последняя версия',
     update_got_to_release: 'Перейти к релизу',
+    err_server_required: 'Введите имя сервера или IP',
   }
 }
 
