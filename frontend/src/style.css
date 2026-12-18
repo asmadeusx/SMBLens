@@ -1,11 +1,3 @@
-:root {
-  color-scheme: dark;
-}
-
-body.light {
-  color-scheme: light;
-}
-
 /* Dark theme */
 :root {
   color-scheme: dark;
@@ -512,12 +504,6 @@ body {
   background: var(--primary);
 }
 
-.grid tbody td {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Toolbar row 2 */
 .toolbar.row2 {
   background: #152139;
@@ -925,17 +911,6 @@ mark {
   border: 1px solid var(--line);
 }
 
-/* Light theme: same look, just themed border */
-body.light .hotkey-row kbd {
-  background: #e2e8f0;
-  color: #0f172a;
-  border: 1px solid var(--line);
-}
-
-body.light .hotkey-row kbd {
-  background: #e2e8f0;
-}
-
 .hotkey-row span {
   font-size: 13px;
   color: var(--dim);
@@ -1100,13 +1075,6 @@ body.light .journal-filter select {
   padding: 40px 20px;
   color: var(--faint);
   font-size: 14px;
-}
-
-.journal-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  margin-top: 14px;
 }
 
 .journal-filter .field {

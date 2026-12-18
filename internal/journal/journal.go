@@ -269,7 +269,7 @@ func migrateLegacyJSONL() {
 	if err := sc.Err(); err != nil {
 		f.Close()
 		fmt.Fprintf(os.Stderr, "journal: legacy import aborted: %v\n", err)
-		return // без частичного импорта и без переименования файла
+		return // no partial import, no rename
 	}
 	f.Close() // close before rename (Windows)
 
