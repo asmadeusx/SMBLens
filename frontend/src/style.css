@@ -1143,3 +1143,9 @@ body.light .update-badge.new {
 .pager[hidden] {
   display: none;
 }
+
+.journal-modal .pager {
+  background: transparent;
+  border-top: none;
+  padding: 8px 0 0;
+}

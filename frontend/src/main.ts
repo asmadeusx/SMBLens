@@ -690,6 +690,26 @@ function hideContextMenu() {
 let journalCache: any[] = []
 let journalTokens: string[] = []
 let journalServers = new Set<string>()
+let journalChunk = 30
+let journalShown = 30
+const JOURNAL_PAGE_KEY = 'smblens.journalPage'
+
+function loadJournalPage() {
+  const v = parseInt(localStorage.getItem(JOURNAL_PAGE_KEY) || '30', 10)
+  journalChunk = [5, 15, 30, 100].includes(v) ? v : 30
+  journalShown = journalChunk
+}
+
+function saveJournalPage() {
+  localStorage.setItem(JOURNAL_PAGE_KEY, String(journalChunk))
+}
+
+function updateJournalPager(overlay: HTMLElement, total: number, shown: number) {
+  const pager = overlay.querySelector<HTMLDivElement>('#journalPager')!
+  const need = shown < total
+  pager.hidden = !need
+  if (need) overlay.querySelector<HTMLButtonElement>('#journalMore')!.textContent = t('pager_more', { n: journalChunk })
+}
 
 async function showJournal() {
   journalCache = []
@@ -718,12 +738,22 @@ async function showJournal() {
             <option value="90">90</option>
             <option value="0">${t('journal_retention_never')}</option>
           </select>
+          <select id="journalPage" title="${t('page_size_title')}">
+            <option value="5">5</option>
+            <option value="15">15</option>
+            <option value="30" selected>30</option>
+            <option value="100">100</option>
+          </select>
           <div class="field grow">
             <input id="journalSearch" placeholder="${t('journal_search_placeholder')}" spellcheck="false">
           </div>
         </div>
         <div class="journal-list" id="journalList">
           <div class="journal-empty">${t('journal_loading')}</div>
+        </div>
+        <div class="pager" id="journalPager" hidden>
+          <button class="btn" id="journalMore"></button>
+          <button class="btn" id="journalAll">${t('pager_all')}</button>
         </div>
       </div>
       <div class="modal-footer">
@@ -754,6 +784,23 @@ async function showJournal() {
     journalTokens = searchEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
     renderJournalList(overlay)
   })
+
+  const pageEl = overlay.querySelector<HTMLSelectElement>('#journalPage')!
+  pageEl.value = String(journalChunk)
+  pageEl.addEventListener('change', () => {
+    journalChunk = parseInt(pageEl.value, 10)
+    journalShown = journalChunk
+    saveJournalPage()
+    renderJournalList(overlay)
+  })
+  overlay.querySelector<HTMLButtonElement>('#journalMore')!.onclick = () => {
+    journalShown += journalChunk
+    renderJournalList(overlay)
+  }
+  overlay.querySelector<HTMLButtonElement>('#journalAll')!.onclick = () => {
+    journalShown = Infinity
+    renderJournalList(overlay)
+  }
 
   // Retention
   const retentionEl = overlay.querySelector<HTMLSelectElement>('#journalRetention')!
@@ -844,9 +891,10 @@ async function loadJournalStats(overlay: HTMLElement) {
 async function loadJournalEntries(server: string, overlay: HTMLElement) {
   const listEl = overlay.querySelector('#journalList')!
   listEl.innerHTML = `<div class="journal-empty">${t('journal_loading')}</div>`
+  journalShown = journalChunk
 
   try {
-    const entries = await GetJournalEntries(server, 50)
+    const entries = await GetJournalEntries(server, 0)
     journalCache = entries ?? []
 
     if (journalCache.length === 0) {
@@ -880,10 +928,12 @@ function renderJournalList(overlay: HTMLElement) {
 
   if (filtered.length === 0) {
     listEl.innerHTML = `<div class="journal-empty">${journalTokens.length ? t('journal_no_match') : t('journal_no_entries')}</div>`
+    updateJournalPager(overlay, 0, 0)
     return
   }
 
-  listEl.innerHTML = filtered.map((e: any) => {
+  const rows = journalShown === Infinity ? filtered : filtered.slice(0, journalShown)
+  listEl.innerHTML = rows.map((e: any) => {
     const time = new Date(e.ts).toLocaleString()
     const reason = e.reason || t('journal_no_reason')
     const itemsHtml = (e.items ?? []).map((item: any) => {
@@ -919,6 +969,8 @@ function renderJournalList(overlay: HTMLElement) {
     `
   }).join('')
 
+  updateJournalPager(overlay, filtered.length, rows.length)
+
   listEl.querySelectorAll('.journal-entry').forEach((el: Element) => {
     el.addEventListener('click', () => el.classList.toggle('expanded'))
   })
@@ -931,6 +983,7 @@ loadColWidths()
 loadSort()
 loadFilePage()
 filePageSel.value = String(fileChunk)
+loadJournalPage()
 initResize()
 initSort()
 applySortIndicators()
