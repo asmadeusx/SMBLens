@@ -245,7 +245,9 @@ func cmdClose(args []string) int {
 	report := closeReport{Items: []closeItem{}}
 	if len(keys) == 0 {
 		printCloseReport(report, *asJSON)
-		fmt.Println("nothing to close")
+		if !*asJSON {
+			fmt.Println("nothing to close")
+		}
 		return 0
 	}
 
