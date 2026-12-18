@@ -1,2 +1,2 @@
-// Package store is part of SMBLens (phase 2 implementation pending).
+// Package store persists SMBLens settings (smblens_settings.json) next to the executable.
 package store
