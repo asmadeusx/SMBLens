@@ -77,6 +77,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     update_uptodate: 'Last version',
     update_got_to_release: 'Go to release',
     err_server_required: 'Enter server name or IP',
+    sort_title_none: 'Sort ascending',
+    sort_title_asc: 'Sort descending',
+    sort_title_desc: 'Clear sorting',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -155,6 +158,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     update_uptodate: 'Последняя версия',
     update_got_to_release: 'Перейти к релизу',
     err_server_required: 'Введите имя сервера или IP',
+    sort_title_none: 'Сортировать по возрастанию',
+    sort_title_asc: 'Сортировать по убыванию',
+    sort_title_desc: 'Сбросить сортировку',
   }
 }
 

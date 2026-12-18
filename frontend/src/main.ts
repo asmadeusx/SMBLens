@@ -42,6 +42,14 @@ let searchQuery = ''
 let searchScope = new Set(['path', 'user'])
 let lockedOnly = false
 
+// Sort state
+type SortCol = 'path' | 'user' | 'client' | 'mode' | 'locks'
+type SortDir = 'asc' | 'desc'
+let sortCol: SortCol | null = null
+let sortDir: SortDir = 'asc'
+let resizing = false
+const SORT_KEY = 'smblens.sort'
+
 // Debounce timer
 let searchTimer: number | null = null
 
@@ -259,7 +267,7 @@ function getFilteredFiles(): FileRow[] {
   const query = searchQuery.trim().toLowerCase()
   const tokens = query ? query.split(/\s+/) : []
 
-  return files.filter(f => {
+  const filtered = files.filter(f => {
     if (lockedOnly && f.locks === 0) return false
     if (tokens.length === 0) return true
 
@@ -271,6 +279,7 @@ function getFilteredFiles(): FileRow[] {
       return false
     })
   })
+  return applySort(filtered)
 }
 
 function getCellText(f: FileRow, col: string): string {
@@ -282,6 +291,70 @@ function getCellText(f: FileRow, col: string): string {
     case 'locks': return String(f.locks)
     default: return ''
   }
+}
+
+function loadSort() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SORT_KEY) || 'null')
+    if (s && (s.col === null || ['path', 'user', 'client', 'mode', 'locks'].includes(s.col)) && (s.dir === 'asc' || s.dir === 'desc')) {
+      sortCol = s.col
+      sortDir = s.dir
+    }
+  } catch { /* ignore */ }
+}
+
+function saveSort() {
+  localStorage.setItem(SORT_KEY, JSON.stringify({ col: sortCol, dir: sortDir }))
+}
+
+function applySort(rows: FileRow[]): FileRow[] {
+  if (!sortCol) return rows
+  const col = sortCol
+  const dir = sortDir === 'asc' ? 1 : -1
+  return rows.sort((a, b) => {
+    if (col === 'locks') return (a.locks - b.locks) * dir
+    const av = String(a[col])
+    const bv = String(b[col])
+    return av.localeCompare(bv, undefined, { sensitivity: 'base', numeric: true }) * dir
+  })
+}
+
+function applySortIndicators() {
+  document.querySelectorAll<HTMLTableCellElement>('th[data-col]').forEach(th => {
+    const col = th.dataset.col!
+    let ind = th.querySelector<HTMLSpanElement>('.sort-ind')
+    if (!ind) {
+      ind = document.createElement('span')
+      ind.className = 'sort-ind'
+      th.appendChild(ind)
+    }
+    if (col === sortCol) {
+      ind.textContent = sortDir === 'asc' ? '▲' : '▼'
+      th.setAttribute('aria-sort', sortDir === 'asc' ? 'ascending' : 'descending')
+      th.title = t('sort_title_' + sortDir)
+    } else {
+      ind.textContent = ''
+      th.removeAttribute('aria-sort')
+      th.title = t('sort_title_none')
+    }
+  })
+}
+
+function initSort() {
+  document.querySelectorAll<HTMLTableCellElement>('th[data-col]').forEach(th => {
+    const col = th.dataset.col!
+    if (col === 'check') return
+    th.addEventListener('click', e => {
+      if (resizing) return
+      if ((e.target as HTMLElement).closest('.resize-handle')) return
+      if (sortCol !== col) { sortCol = col as SortCol; sortDir = 'asc' }
+      else if (sortDir === 'asc') { sortDir = 'desc' }
+      else { sortCol = null; sortDir = 'asc' }
+      saveSort()
+      applySortIndicators()
+      renderGrid()
+    })
+  })
 }
 
 function highlightText(text: string, tokens: string[]): string {
@@ -369,6 +442,7 @@ function initResize() {
       startX = e.clientX
       startWidth = th.offsetWidth
       handle.classList.add('active')
+      resizing = true
 
       const onMouseMove = (e: MouseEvent) => {
         const newWidth = Math.max(MIN_COL_WIDTH, startWidth + (e.clientX - startX))
@@ -381,6 +455,7 @@ function initResize() {
         document.removeEventListener('mousemove', onMouseMove)
         document.removeEventListener('mouseup', onMouseUp)
         saveColWidths()
+        setTimeout(() => { resizing = false }, 0)
       }
 
       document.addEventListener('mousemove', onMouseMove)
@@ -789,7 +864,10 @@ journalBtn.addEventListener('click', showJournal)
 
 // Initial render
 loadColWidths()
+loadSort()
 initResize()
+initSort()
+applySortIndicators()
 renderScopeChips()
 renderGrid()
 renderRecentServers()
@@ -988,6 +1066,7 @@ function applyLang() {
   renderGrid()
   statusUpdated.textContent = lastUpdated ? t('status_updated', { time: lastUpdated }) : t('status_never')
   journalBtn.title = t('btn_journal')
+  applySortIndicators()
   if (!updateBadge.hidden) {
   updateBadge.textContent = updateBadge.classList.contains('new')
     ? t('update_available')
