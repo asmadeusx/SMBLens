@@ -75,6 +75,12 @@
         <span class="tr"></span>
         <span data-i18n="btn_locked_only">Locked only</span>
       </label>
+      <select id="filePage" class="sel" title="Rows per page">
+        <option value="50">50</option>
+        <option value="100">100</option>
+        <option value="500" selected>500</option>
+        <option value="0" data-i18n="page_all">All</option>
+      </select>
       <button id="exportBtn" class="btn icon" title="Export CSV">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
@@ -103,6 +109,11 @@
         </thead>
         <tbody id="gridBody"></tbody>
       </table>
+    </div>
+
+    <div class="pager" id="filePager" hidden>
+      <button class="btn" id="fileMore"></button>
+      <button class="btn" id="fileAll" data-i18n="pager_all">Show all</button>
     </div>
 
     <div class="statusbar">

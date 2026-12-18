@@ -1130,3 +1130,16 @@ body.light .update-badge.new {
   font-size: 10px;
   color: var(--primary);
 }
+
+.pager {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.pager[hidden] {
+  display: none;
+}

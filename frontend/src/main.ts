@@ -50,6 +50,11 @@ let sortDir: SortDir = 'asc'
 let resizing = false
 const SORT_KEY = 'smblens.sort'
 
+// File-list windowing
+let fileChunk = 500
+let fileShown = 500
+const FILE_PAGE_KEY = 'smblens.filePage'
+
 // Debounce timer
 let searchTimer: number | null = null
 
@@ -73,6 +78,10 @@ const langToggle = document.querySelector<HTMLButtonElement>('#langToggle')!
 let lastUpdated: string | null = null
 const exportBtn = document.querySelector<HTMLButtonElement>('#exportBtn')!
 const exportJsonBtn = document.querySelector<HTMLButtonElement>('#exportJsonBtn')!
+const filePageSel = document.querySelector<HTMLSelectElement>('#filePage')!
+const filePager = document.querySelector<HTMLDivElement>('#filePager')!
+const fileMoreBtn = document.querySelector<HTMLButtonElement>('#fileMore')!
+const fileAllBtn = document.querySelector<HTMLButtonElement>('#fileAll')!
 const hotkeysBtn = document.querySelector<HTMLButtonElement>('#hotkeysBtn')!
 const journalBtn = document.querySelector<HTMLButtonElement>('#journalBtn')!
 
@@ -254,10 +263,11 @@ function showDangerConfirm(title: string, message: string, confirmLabel: string)
 
 // Render grid
 function renderGrid() {
-  const filtered = getFilteredFiles()
+  const all = getFilteredFiles()
+  const rows = fileShown === Infinity ? all : all.slice(0, fileShown)
   const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-  gridBody.innerHTML = filtered.map(f => {
+  gridBody.innerHTML = rows.map(f => {
     const checked = selected.has(f.id) ? 'checked' : ''
     const selClass = selected.has(f.id) ? 'sel' : ''
 
@@ -273,10 +283,15 @@ function renderGrid() {
     `
   }).join('')
 
-  const shown = filtered.length
-  statusCounts.textContent = shown === files.length
-    ? t('status_files', { n: shown, files: t('files', { n: shown }) })
-    : t('status_files_filtered', { shown, total: files.length, files: t('files', { n: files.length }) })
+  const shown = rows.length
+  if (shown < all.length) {
+    statusCounts.textContent = t('status_window', { shown, total: all.length })
+  } else {
+    statusCounts.textContent = shown === files.length
+      ? t('status_files', { n: shown, files: t('files', { n: shown }) })
+      : t('status_files_filtered', { shown, total: files.length, files: t('files', { n: files.length }) })
+  }
+  updateFilePager(all.length, shown)
 
   closeBtn.disabled = selected.size === 0
   closeBtn.textContent = selected.size > 0
@@ -338,6 +353,22 @@ function applySort(rows: FileRow[]): FileRow[] {
     const bv = String(b[col])
     return av.localeCompare(bv, undefined, { sensitivity: 'base', numeric: true }) * dir
   })
+}
+
+function loadFilePage() {
+  const v = parseInt(localStorage.getItem(FILE_PAGE_KEY) || '500', 10)
+  fileChunk = [50, 100, 500, 0].includes(v) ? v : 500
+  fileShown = fileChunk === 0 ? Infinity : fileChunk
+}
+
+function saveFilePage() {
+  localStorage.setItem(FILE_PAGE_KEY, String(fileChunk))
+}
+
+function updateFilePager(total: number, shown: number) {
+  const need = shown < total
+  filePager.hidden = !need
+  if (need) fileMoreBtn.textContent = t('pager_more', { n: fileChunk })
 }
 
 function applySortIndicators() {
@@ -605,6 +636,18 @@ exportJsonBtn.addEventListener('click', async () => {
   } catch (err) {
     alert(`Error: ${formatError(err)}`)
   }
+})
+
+filePageSel.addEventListener('change', () => {
+  fileChunk = parseInt(filePageSel.value, 10)
+  fileShown = fileChunk === 0 ? Infinity : fileChunk
+  saveFilePage()
+  renderGrid()
+})
+fileMoreBtn.addEventListener('click', () => { fileShown += fileChunk; renderGrid() })
+fileAllBtn.addEventListener('click', () => {
+  fileChunk = 0; fileShown = Infinity; filePageSel.value = '0'
+  saveFilePage(); renderGrid()
 })
 
 document.addEventListener('click', e => {
@@ -886,6 +929,8 @@ journalBtn.addEventListener('click', showJournal)
 // Initial render
 loadColWidths()
 loadSort()
+loadFilePage()
+filePageSel.value = String(fileChunk)
 initResize()
 initSort()
 applySortIndicators()
@@ -1082,6 +1127,7 @@ function applyLang() {
   langToggle.title = t('btn_lang')
   exportBtn.title = t('btn_export')
   exportJsonBtn.title = t('btn_export_json')
+  filePageSel.title = t('page_size_title')
   hotkeysBtn.title = t('btn_hotkeys')
   renderScopeChips()
   renderGrid()

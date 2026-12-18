@@ -80,6 +80,11 @@ const DICT: Record<Lang, Record<string, string>> = {
     sort_title_none: 'Sort ascending',
     sort_title_asc: 'Sort descending',
     sort_title_desc: 'Clear sorting',
+    page_all: 'All',
+    page_size_title: 'Rows per page',
+    pager_all: 'Show all',
+    pager_more: 'Show more (+{n})',
+    status_window: '{shown} of {total} shown',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -161,6 +166,11 @@ const DICT: Record<Lang, Record<string, string>> = {
     sort_title_none: 'Сортировать по возрастанию',
     sort_title_asc: 'Сортировать по убыванию',
     sort_title_desc: 'Сбросить сортировку',
+    page_all: 'Все',
+    page_size_title: 'Строк на странице',
+    pager_all: 'Показать всё',
+    pager_more: 'Показать ещё (+{n})',
+    status_window: 'показано {shown} из {total}',
   }
 }
 
