@@ -84,6 +84,7 @@ jobs:
               break
             }
             if ($inSection) {
+              if ($line.Trim() -eq '-') { continue }
               $sectionLines += $line
             }
           }
