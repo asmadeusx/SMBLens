@@ -488,7 +488,6 @@ body {
 
 /* Column resize */
 .grid thead th {
-  position: relative;
   user-select: none;
 }
 
