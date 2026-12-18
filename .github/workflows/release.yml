@@ -49,8 +49,8 @@ jobs:
           Copy-Item "build/bin/SMBLens.exe"     -Destination "SMBLens.exe"     -Force
           Copy-Item "build/bin/SMBLens-cli.exe" -Destination "SMBLens-cli.exe" -Force
 
-          Compress-Archive -Path "SMBLens.exe","SMBLens-cli.exe" -DestinationPath "${base}.zip" -Force
-          & "C:\Program Files\7-Zip\7z.exe" a -t7z "${base}.7z" "SMBLens.exe" "SMBLens-cli.exe" -mx=9
+          Compress-Archive -Path "SMBLens.exe","SMBLens-cli.exe","readme_cli.md" -DestinationPath "${base}.zip" -Force
+          & "C:\Program Files\7-Zip\7z.exe" a -t7z "${base}.7z" "SMBLens.exe" "SMBLens-cli.exe" "readme_cli.md" -mx=9
 
           $hashExe = (Get-FileHash "SMBLens.exe"     -Algorithm SHA256).Hash.ToLower()
           $hashCli = (Get-FileHash "SMBLens-cli.exe" -Algorithm SHA256).Hash.ToLower()
