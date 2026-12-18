@@ -124,6 +124,7 @@ wails build
 - Click the ↓ button to export the current filtered view as CSV (UTF-8 with BOM, opens correctly in Excel)
 - Click the { } button to export the same view as JSON
 - Columns: Path, User, Client, Mode, Locks, ID; row order respects the current sorting
+- Export and Ctrl+A cover ALL filtered rows, not just the visible window (pagination only affects display)
 
 # Keyboard shortcuts
 ```
@@ -131,7 +132,7 @@ Key         Action
 F5          Refresh file list
 Ctrl+F      Focus search field
 Delete      Close selected files
-Ctrl+A      Select all visible files
+Ctrl+A      Select all filtered files
 Esc         Close modal / clear search
 ?           Show keyboard shortcuts help
 Ctrl+J      Open the operation journal

@@ -48,8 +48,10 @@ SMBLens-cli.exe close -server FPR-HOST -user ivanov -reason "nightly backup" -ye
 SMBLens-cli.exe journal export -format json -server FPR-HOST -out journal.json
 ```
 
-CSV — UTF-8 с BOM (корректно в Excel). 
-Держите SMBLens-cli.exe рядом с SMBLens.exe, чтобы GUI и CLI писали в один журнал.
+CSV — UTF-8 с BOM (корректно в Excel). Держите `SMBLens-cli.exe` рядом с `SMBLens.exe`,
+чтобы GUI и CLI писали в один журнал.
+Примечание: `list -json/-csv` выгружает ВСЕ строки, прошедшие фильтр (пагинации в CLI нет);
+`journal export` выгружает все записи журнала (или только выбранного сервера).
 
 # SMBLens-cli - quick reference EN
 
@@ -102,5 +104,6 @@ SMBLens-cli.exe close -server FPR-HOST -user ivanov -reason "nightly backup" -ye
 SMBLens-cli.exe journal export -format json -server FPR-HOST -out journal.json
 ```
 
-CSV is UTF-8 with BOM. 
-Keep the CLI next to the GUI to share one journal.
+CSV is UTF-8 with BOM. Keep the CLI next to the GUI to share one journal.
+Note: `list -json/-csv` exports ALL rows matching the filter (no pagination in CLI);
+`journal export` exports all journal entries (or only the selected server's).
