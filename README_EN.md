@@ -22,7 +22,7 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 
 ### Interface & distribution
 - **RU/EN and themes** — full localization with pluralization; light/dark theme with persistence
-- **Customizable table** — draggable column widths persisted; recent servers with last-server prefill
+- **Customizable table** — draggable column widths persisted; click-header sorting (asc/desc/reset) persisted; recent servers with last-server prefill
 - **Keyboard shortcuts** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; help on "?"
 - **Portable** — single exe, no installation required
 
@@ -53,7 +53,7 @@ Every close operation is recorded:
 - **Viewer** — the "Journal" toolbar button: statistics, server filter,
   click an entry to expand per-file details.
 - **Export** — CSV (UTF-8 BOM, Excel-friendly) and JSON.
-- **Auto-purge** — entries older than 30 days are deleted on startup.
+- **Auto-purge** — on startup, entries older than the retention period (7/30/90 days or "do not clean"; default 30) are deleted.
 - **Migration** — on first run, legacy `%LOCALAPPDATA%\SMBLens\journal.jsonl` entries are imported
   automatically; the source file is kept as `journal.jsonl.migrated`.
 - A journal write error never aborts file closing and is shown in the result dialog.
@@ -69,14 +69,14 @@ Every close operation is recorded:
 
 ### From GitHub Release
 
-1. Go to [Releases](https://github.com/asmadeusx/SMBLens/releases)
-2. Download `SMBLens.exe` from the latest release
-3. Run as Administrator (right-click → "Run as administrator")
+1. Go to Releases
+2. Download the `SMBLens-<version>.zip` (or `.7z`) archive — it contains `SMBLens.exe` (GUI) and `SMBLens-cli.exe` (CLI)
+3. Extract into one folder; run `SMBLens.exe` as Administrator
 
 ### From source
 
 #### Prerequisites
-- Go 1.22+
+- Go 1.26+
 - Node.js 20+
 - Wails CLI v2.17.2
 
@@ -121,9 +121,9 @@ wails build
 
 # Export
 
-- Click the ↓ button to export the current filtered view as CSV
-- CSV is UTF-8 with BOM (opens correctly in Excel)
-- Columns: Path, User, Client, Mode, Locks, ID
+- Click the ↓ button to export the current filtered view as CSV (UTF-8 with BOM, opens correctly in Excel)
+- Click the { } button to export the same view as JSON
+- Columns: Path, User, Client, Mode, Locks, ID; row order respects the current sorting
 
 # Keyboard shortcuts
 ```
