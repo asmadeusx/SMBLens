@@ -1079,12 +1079,16 @@ body.light .hotkey-row kbd {
 }
 
 .journal-filter select {
-  background: var(--surface-2);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 5px 10px;
   color: var(--ink);
   font-size: 13px;
+}
+
+body.light .journal-filter select {
+  background: #f1f5f9;
 }
 
 .journal-empty {
