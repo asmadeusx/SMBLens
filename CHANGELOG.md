@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-16
+
+### Added
+- readme_cli.md shipped in release archives next to the exes (CLI quick reference, RU/EN)
+- Styled danger-confirm modal replaces native confirm() for "Clear entire journal"
+- File-list windowing: 50/100/500/All selector + "Show more (+N)" / "Show all", persisted
+- Journal windowing: 5/15/30/100 selector + "Show more" / "Show all"; journal fetched in full, windowed client-side
+- CLI -lang ru|en (default ru) localized error messages; JSON output stays raw/machine-stable
+
+### Changed
+- Docs (README RU/EN, landing RU/EN, readme_cli): export and Ctrl+A cover the whole filtered set, not the visible window; Ctrl+A relabeled "select all filtered"
+
 ## [1.1.1] - 2026-12-16
 
 ### Added
