@@ -74,6 +74,14 @@ Edit-File 'build/windows/wails.exe.manifest' `
     '(<assemblyIdentity[^>]*?\bversion=")[^"]*(")' `
     ('${1}' + $Version + '.0${2}')
 
+# 6. Лендинг: пилюля текущего релиза (RU + EN)
+Edit-File 'docs/index.html' `
+    '(id="releaseVersion"[^>]*>)[^<]*(</a>)' `
+    ('${1}v' + $Version + '${2}')
+Edit-File 'docs/en.html' `
+    '(id="releaseVersion"[^>]*>)[^<]*(</a>)' `
+    ('${1}v' + $Version + '${2}')
+
 # 6. Опционально: секция в CHANGELOG (тело релиза берётся отсюда)
 if ($Changelog) {
     $cl   = Join-Path $root 'CHANGELOG.md'
