@@ -86,9 +86,7 @@ if ($Changelog) {
         $date = Get-Date -Format 'yyyy-MM-dd'
         $section = (@(
             "## [$Version] - $date", '',
-            '### Added',   '- ', '',
-            '### Changed', '- ', '',
-            '### Fixed',   '- '
+            '### Changed', '- '
         ) -join $nl)
         $new = [regex]::Replace($text, '(?m)^## \[Unreleased\][^\r\n]*',
             ('## [Unreleased]' + $nl + $nl + $section), 1)
