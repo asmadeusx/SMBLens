@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-16
+
+### Added
+- Landing hero: release-version pill (RU/EN) next to the portability badge, linking to the latest release; live dot + hover glow, theme-aware
+- bump-version.ps1 updates the landing release pill alongside version.go / wails.json / package.json / manifest
+
 ## [1.1.2] - 2026-12-16
 
 ### Added
