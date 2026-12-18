@@ -619,7 +619,14 @@ async function showJournal() {
   // Retention
   const retentionEl = overlay.querySelector<HTMLSelectElement>('#journalRetention')!
   try {
-    retentionEl.value = String(await GetRetentionDays())
+    const days = await GetRetentionDays()
+    if (![...retentionEl.options].some(o => o.value === String(days))) {
+      const opt = document.createElement('option')
+      opt.value = String(days)
+      opt.textContent = String(days)
+      retentionEl.appendChild(opt)
+    }
+    retentionEl.value = String(days)
   } catch (err) {
     console.error('Failed to load retention:', err)
   }
