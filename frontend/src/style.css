@@ -467,6 +467,10 @@ body {
   margin-left: auto;
 }
 
+.modal-footer .sp {
+  flex: 1;
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
