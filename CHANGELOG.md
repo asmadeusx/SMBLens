@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.0] - 2026-12-16
 
+### Fixed
+- Sticky table header no longer overridden by the column-resize rule
+- Journal filter selects use a defined background variable (were transparent)
+- Journal footer spacer separates "Clear entire journal" from export buttons
+- Journal search state resets on reopen (no stale hidden filter)
+- Server dropdown keeps all servers when the list is filtered
+- CLI `close -json` emits pure JSON when nothing matches (no stray line)
+- RU UI no longer shows hardcoded English (server alert, Loading, theme title, initial status)
+- EN column header typo fixed ("Open file path")
+- GetJournalStats surfaces journal init error
+- Retention select shows custom configured values
+
+### Changed
+- Single CSV quoting helper (removed duplicate csvJoin in app.go)
+- CHANGELOG: relabel misnumbered 1.1.0 section to 1.0.10
+
+## [1.0.10] - 2026-12-16
+
 ### Changed
 - "Update available" badge recolored to amber/yellow for better visibility
 - journal: legacy JSONL import checks scanner errors and aborts safely on read error
