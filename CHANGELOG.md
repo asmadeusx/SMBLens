@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-16
+
+### Added
+- Column sorting: click header cycles asc / desc / natural; locale-aware strings, numeric locks; persisted; respected by search, auto-refresh and exports; aria-sort + tooltips
+- Landing: Headless CLI and Update checker cards (RU/EN)
+
+### Changed
+- README RU/EN refreshed: Go 1.26, archive with GUI+CLI, configurable retention, JSON export, sorting
+- Landing: GUI+CLI badge, archive install step, removed duplicate EN "Live list" card
+- release.yml action majors aligned with ci (v7); empty bullets stripped from release body
+- ci.yml builds the headless CLI alongside the GUI
+- bump-version.ps1 skeleton emits only a Changed section (no empty bullets)
+
+### Fixed
+- Removed duplicate/dead CSS rules and unused button classes; store package comment updated; updater User-Agent carries real version
+
 ## [1.1.0] - 2026-12-16
 
 ### Fixed
