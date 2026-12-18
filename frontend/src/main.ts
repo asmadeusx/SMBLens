@@ -231,6 +231,27 @@ function showResultModal(report: CloseReport) {
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
 }
 
+function showDangerConfirm(title: string, message: string, confirmLabel: string): Promise<boolean> {
+  return new Promise(resolve => {
+    const overlay = document.createElement('div')
+    overlay.className = 'modal-overlay'
+    overlay.innerHTML = `
+      <div class="modal">
+        <div class="modal-header"><h3>${escapeHtml(title)}</h3></div>
+        <div class="modal-body"><div class="modal-warn">⚠ ${escapeHtml(message)}</div></div>
+        <div class="modal-footer">
+          <button class="btn" id="dcCancel">${t('btn_cancel')}</button>
+          <button class="btn danger" id="dcConfirm">${escapeHtml(confirmLabel)}</button>
+        </div>
+      </div>`
+    document.body.appendChild(overlay)
+    const done = (v: boolean) => { overlay.remove(); resolve(v) }
+    overlay.querySelector<HTMLButtonElement>('#dcCancel')!.onclick = () => done(false)
+    overlay.querySelector<HTMLButtonElement>('#dcConfirm')!.onclick = () => done(true)
+    overlay.addEventListener('click', e => { if (e.target === overlay) done(false) })
+  })
+}
+
 // Render grid
 function renderGrid() {
   const filtered = getFilteredFiles()
@@ -729,7 +750,7 @@ async function showJournal() {
       alert(t('journal_no_entries'))
       return
     }
-    if (!confirm(t('journal_clear_confirm', { n: total }))) return
+    if (!(await showDangerConfirm(t('journal_clear_all'), t('journal_clear_confirm', { n: total }), t('journal_clear_all')))) return
     try {
       const removed = await ClearJournal()
       alert(t('journal_cleared', { n: removed }))
