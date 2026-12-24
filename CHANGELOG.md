@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-16
+
+### Added
+- Ctrl+click on a row toggles its checkbox; Shift+click selects the whole range from the last clicked/checked row (respects current filter, sort and window)
+- Plain row click sets the selection anchor; anchor resets after a close operation
+- Help modal and README (RU/EN) document the mouse selection gestures
+
 ## [1.1.3] - 2026-12-16
 
 ### Added
