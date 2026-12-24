@@ -33,6 +33,8 @@ interface CloseReport {
 let server = ''
 let files: FileRow[] = []
 let selected = new Set<number>()
+let anchorId: number | null = null
+let renderedIds: number[] = []
 let autoRefresh = false
 let autoTimer: number | null = null
 let autoInterval = 10
@@ -158,6 +160,7 @@ async function closeSelected() {
     showResultModal(report)
 
     selected.clear()
+    anchorId = null
     await loadFiles()
   } catch (err) {
     alert(`Error: ${formatError(err)}`)
@@ -265,6 +268,7 @@ function showDangerConfirm(title: string, message: string, confirmLabel: string)
 function renderGrid() {
   const all = getFilteredFiles()
   const rows = fileShown === Infinity ? all : all.slice(0, fileShown)
+  renderedIds = rows.map(f => f.id)
   const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
   gridBody.innerHTML = rows.map(f => {
@@ -556,14 +560,49 @@ autoSelect.addEventListener('change', e => {
   autoInterval = parseInt((e.target as HTMLSelectElement).value)
   if (autoRefresh) setAutoRefresh(true)
 })
+
+function toggleSelect(id: number) {
+  if (selected.has(id)) selected.delete(id)
+  else selected.add(id)
+}
+
+function selectRange(targetId: number) {
+  if (anchorId === null) { toggleSelect(targetId); anchorId = targetId; return }
+  const a = renderedIds.indexOf(anchorId)
+  const b = renderedIds.indexOf(targetId)
+  if (a === -1 || b === -1) { toggleSelect(targetId); anchorId = targetId; return }
+  const lo = Math.min(a, b), hi = Math.max(a, b)
+  for (let i = lo; i <= hi; i++) selected.add(renderedIds[i])
+}
+
 gridBody.addEventListener('click', e => {
+  const tr = (e.target as HTMLElement).closest('tr[data-id]') as HTMLTableRowElement | null
+  if (!tr) return
+  const id = parseInt(tr.dataset.id!)
+  const me = e as MouseEvent
   const check = (e.target as HTMLElement).closest('input.row-check') as HTMLInputElement | null
+
+  if (me.shiftKey) {
+    if (check) e.preventDefault()
+    selectRange(id)
+    renderGrid()
+    return
+  }
+  if (me.ctrlKey || me.metaKey) {
+    if (check) e.preventDefault()
+    toggleSelect(id)
+    anchorId = id
+    renderGrid()
+    return
+  }
   if (check) {
-    const id = parseInt(check.dataset.id!)
     if (check.checked) selected.add(id)
     else selected.delete(id)
+    anchorId = id
     renderGrid()
+    return
   }
+  anchorId = id
 })
 
 searchInput.addEventListener('input', e => {
@@ -1139,6 +1178,14 @@ function showHotkeysHelp() {
           <div class="hotkey-row">
             <kbd>Ctrl+A</kbd>
             <span>${t('hotkey_select_all')}</span>
+          </div>
+          <div class="hotkey-row">
+            <kbd>Ctrl+Click</kbd>
+            <span>${t('hint_ctrl_click')}</span>
+          </div>
+          <div class="hotkey-row">
+            <kbd>Shift+Click</kbd>
+            <span>${t('hint_shift_click')}</span>
           </div>
           <div class="hotkey-row">
             <kbd>Ctrl+J</kbd>

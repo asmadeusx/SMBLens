@@ -12,7 +12,7 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 - **Live open-file list** — path, user, client (IP/hostname), open mode, lock count; auto-refresh 5/10/30s
 - **Search and filters** — multi-token search across selected columns, "locked only" filter
 - **Safe close with revalidation** — fresh snapshot before closing: gone and stale entries are skipped
-- **Bulk close** — confirmation with stats (files/users/locks) and reason for audit
+- **Bulk close** — confirmation with stats (files/users/locks) and reason for audit; Ctrl+click a row toggles its checkbox, Shift+click selects the range from the last clicked row
 
 ### Operation journal
 - **SQLite storage next to the exe** — the journal travels with the app

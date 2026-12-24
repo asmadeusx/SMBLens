@@ -85,6 +85,8 @@ const DICT: Record<Lang, Record<string, string>> = {
     pager_all: 'Show all',
     pager_more: 'Show more (+{n})',
     status_window: '{shown} of {total} shown',
+    hint_ctrl_click: 'Ctrl+click a row — toggle its checkbox',
+    hint_shift_click: 'Shift+click — select the range from the last clicked row',
   },
   ru: {
     btn_lang: 'Сменить язык',
@@ -171,6 +173,8 @@ const DICT: Record<Lang, Record<string, string>> = {
     pager_all: 'Показать всё',
     pager_more: 'Показать ещё (+{n})',
     status_window: 'показано {shown} из {total}',
+    hint_ctrl_click: 'Ctrl+клик по строке — отметить/снять галочку',
+    hint_shift_click: 'Shift+клик — выделить диапазон от последней кликнутой строки',
   }
 }
 

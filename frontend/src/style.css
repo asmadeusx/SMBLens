@@ -1149,3 +1149,11 @@ body.light .update-badge.new {
   border-top: none;
   padding: 8px 0 0;
 }
+
+.grid tbody tr {
+  cursor: pointer;
+}
+
+.grid tbody {
+  user-select: none;
+}
