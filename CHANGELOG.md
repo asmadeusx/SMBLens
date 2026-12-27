@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Windows version resource uses a real `0409` language table (`build/windows/info.json`) with FileVersion/ProductVersion/InternalName/OriginalFilename, so Explorer and PowerShell show the executable metadata
 
+### Security
+- Updated transitive `github.com/labstack/echo/v4` to 4.16.3 for GHSA-246p-cpwv-v3jq / CVE-2026-118653 (Dependabot PR #9)
+
 ## [1.1.11] - 2026-12-28
 
 ### Added
