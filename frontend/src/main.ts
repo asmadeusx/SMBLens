@@ -36,6 +36,7 @@ let selected = new Set<string>()
 let anchorKey: string | null = null
 let renderedKeys: string[] = []
 let loadSeq = 0
+let loadInFlight = false
 let closing = false
 let autoRefresh = false
 let autoTimer: number | null = null
@@ -119,18 +120,28 @@ function rememberServer(srv: string) {
   renderRecentServers()
 }
 
+interface LoadOptions {
+  server?: string
+  silent?: boolean
+}
+
 // Load files
-async function loadFiles() {
+async function loadFiles(opts: LoadOptions = {}) {
   if (closing) return
-  const srv = serverInput.value.trim()
+  const silent = opts.silent ?? false
+  const srv = (opts.server ?? serverInput.value).trim()
   if (!srv) {
-    alert(t('err_server_required'))
+    if (!silent) alert(t('err_server_required'))
     return
   }
+  if (silent && loadInFlight) return
+  loadInFlight = true
   const seq = ++loadSeq
 
-  refreshBtn.disabled = true
-  refreshBtn.textContent = t('loading')
+  if (!silent) {
+    refreshBtn.disabled = true
+    refreshBtn.textContent = t('loading')
+  }
 
   try {
     const loaded = await ListFiles(srv)
@@ -154,11 +165,18 @@ async function loadFiles() {
     statusUpdated.textContent = t('status_updated', { time: lastUpdated })
   } catch (err) {
     if (seq !== loadSeq) return
-    alert(`Error: ${formatError(err)}`)
+    if (silent) {
+      statusUpdated.textContent = t('status_refresh_failed', { error: formatError(err) })
+    } else {
+      alert(`Error: ${formatError(err)}`)
+    }
   } finally {
     if (seq === loadSeq) {
-      refreshBtn.disabled = false
-      refreshBtn.textContent = t('btn_refresh')
+      loadInFlight = false
+      if (!silent) {
+        refreshBtn.disabled = false
+        refreshBtn.textContent = t('btn_refresh')
+      }
     }
   }
 }
@@ -508,7 +526,7 @@ function setAutoRefresh(on: boolean) {
   }
   if (on) {
     autoTimer = window.setInterval(() => {
-      if (selected.size === 0) loadFiles()
+      if (server) loadFiles({ server, silent: true })
     }, autoInterval * 1000)
   }
 }

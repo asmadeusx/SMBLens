@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.7] - 2026-12-28
+
+### Fixed
+- File list refreshes are serialized: stale responses from overlapping requests are ignored, and background auto-refresh skips while another request is in flight
+- Auto-refresh errors are shown in the status bar instead of repeated alert dialogs
+- Auto-refresh always targets the loaded server, respects the current selection (pruning rows that disappeared), and no longer freezes when rows are selected
+
 ## [1.1.6] - 2026-12-28
 
 ### Security
