@@ -222,6 +222,65 @@ async function closeSelected() {
   if (closed) await loadFiles()
 }
 
+interface ModalEntry {
+  overlay: HTMLElement
+  close: () => void
+}
+
+const modalStack: ModalEntry[] = []
+
+function openModal(overlay: HTMLElement, onClose?: () => void, initialFocus?: HTMLElement | null): () => void {
+  const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  const dialog = overlay.querySelector<HTMLElement>('.modal')
+  if (dialog) {
+    dialog.setAttribute('role', 'dialog')
+    dialog.setAttribute('aria-modal', 'true')
+    dialog.tabIndex = -1
+  }
+  let closed = false
+  const close = () => {
+    if (closed) return
+    closed = true
+    const idx = modalStack.findIndex(m => m.overlay === overlay)
+    if (idx >= 0) modalStack.splice(idx, 1)
+    overlay.remove()
+    if (onClose) onClose()
+    if (prevFocus && document.contains(prevFocus)) prevFocus.focus()
+  }
+  modalStack.push({ overlay, close })
+  document.body.appendChild(overlay)
+  const target = initialFocus ?? dialog ?? overlay.querySelector<HTMLElement>('button, input, select')
+  target?.focus()
+  return close
+}
+
+function closeTopModal() {
+  const top = modalStack[modalStack.length - 1]
+  if (top) top.close()
+}
+
+function trapModalFocus(e: KeyboardEvent) {
+  const top = modalStack[modalStack.length - 1]
+  if (!top) return
+  const focusables = Array.from(top.overlay.querySelectorAll<HTMLElement>(
+    'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+  )).filter(el => el.offsetParent !== null)
+  if (focusables.length === 0) { e.preventDefault(); return }
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  const active = document.activeElement
+  const dialog = top.overlay.querySelector<HTMLElement>('.modal')
+  if (e.shiftKey) {
+    if (!top.overlay.contains(active) || active === first || active === dialog) {
+      e.preventDefault()
+      last.focus()
+    }
+  } else if (!top.overlay.contains(active) || active === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
 function showConfirmModal(files: FileRow[], userCount: number, totalLocks: number): Promise<string | null> {
   return new Promise(resolve => {
     const overlay = document.createElement('div')
@@ -255,12 +314,27 @@ function showConfirmModal(files: FileRow[], userCount: number, totalLocks: numbe
           <button class="btn danger" id="confirmClose">${t('btn_confirm_close', { n, files: t('files', { n }) })}</button>
         </div>
       </div>`
-    document.body.appendChild(overlay)
     const reasonInput = overlay.querySelector<HTMLInputElement>('#closeReason')!
-    overlay.querySelector<HTMLButtonElement>('#cancelClose')!.onclick = () => { overlay.remove(); resolve(null) }
-    overlay.querySelector<HTMLButtonElement>('#confirmClose')!.onclick = () => { overlay.remove(); resolve(reasonInput.value.trim()) }
-    overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); resolve(null) } })
-    reasonInput.focus()
+    const cancelBtn = overlay.querySelector<HTMLButtonElement>('#cancelClose')!
+    const confirmBtn = overlay.querySelector<HTMLButtonElement>('#confirmClose')!
+    let resolved = false
+    let close = () => {}
+    const finish = (value: string | null) => {
+      if (resolved) return
+      resolved = true
+      resolve(value)
+      close()
+    }
+    close = openModal(overlay, () => finish(null), reasonInput)
+    cancelBtn.onclick = () => finish(null)
+    confirmBtn.onclick = () => finish(reasonInput.value.trim())
+    overlay.addEventListener('click', e => { if (e.target === overlay) finish(null) })
+    reasonInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        finish(reasonInput.value.trim())
+      }
+    })
   })
 }
 
@@ -290,9 +364,10 @@ function showResultModal(report: CloseReport) {
       </div>
       <div class="modal-footer"><button class="btn primary" id="closeResult">${t('btn_ok')}</button></div>
     </div>`
-  document.body.appendChild(overlay)
-  overlay.querySelector<HTMLButtonElement>('#closeResult')!.onclick = () => overlay.remove()
-  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
+  const okBtn = overlay.querySelector<HTMLButtonElement>('#closeResult')!
+  const close = openModal(overlay, undefined, okBtn)
+  okBtn.onclick = () => close()
+  overlay.addEventListener('click', e => { if (e.target === overlay) close() })
 }
 
 function showDangerConfirm(title: string, message: string, confirmLabel: string): Promise<boolean> {
@@ -308,11 +383,20 @@ function showDangerConfirm(title: string, message: string, confirmLabel: string)
           <button class="btn danger" id="dcConfirm">${escapeHtml(confirmLabel)}</button>
         </div>
       </div>`
-    document.body.appendChild(overlay)
-    const done = (v: boolean) => { overlay.remove(); resolve(v) }
-    overlay.querySelector<HTMLButtonElement>('#dcCancel')!.onclick = () => done(false)
-    overlay.querySelector<HTMLButtonElement>('#dcConfirm')!.onclick = () => done(true)
-    overlay.addEventListener('click', e => { if (e.target === overlay) done(false) })
+    const cancelBtn = overlay.querySelector<HTMLButtonElement>('#dcCancel')!
+    const confirmBtn = overlay.querySelector<HTMLButtonElement>('#dcConfirm')!
+    let resolved = false
+    let close = () => {}
+    const finish = (value: boolean) => {
+      if (resolved) return
+      resolved = true
+      resolve(value)
+      close()
+    }
+    close = openModal(overlay, () => finish(false), cancelBtn)
+    cancelBtn.onclick = () => finish(false)
+    confirmBtn.onclick = () => finish(true)
+    overlay.addEventListener('click', e => { if (e.target === overlay) finish(false) })
   })
 }
 
@@ -807,6 +891,7 @@ function updateJournalPager(overlay: HTMLElement, total: number, shown: number) 
 }
 
 async function showJournal() {
+  if (modalStack.length > 0) return
   journalCache = []
   journalTokens = []
   journalServers.clear()
@@ -860,10 +945,11 @@ async function showJournal() {
       </div>
     </div>
   `
-  document.body.appendChild(overlay)
+  const closeJournalBtn = overlay.querySelector<HTMLButtonElement>('#closeJournal')!
+  const close = openModal(overlay, undefined, closeJournalBtn)
 
-  overlay.querySelector<HTMLButtonElement>('#closeJournal')!.onclick = () => overlay.remove()
-  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
+  closeJournalBtn.onclick = () => close()
+  overlay.addEventListener('click', e => { if (e.target === overlay) close() })
 
   await loadJournalStats(overlay)
   await loadJournalEntries('', overlay)
@@ -1145,74 +1231,76 @@ themeToggle.addEventListener('click', () => {
 
 // Hotkeys
 document.addEventListener('keydown', e => {
-  // Ignore if typing in input
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+  if (modalStack.length > 0) {
     if (e.key === 'Escape') {
-      (e.target as HTMLInputElement).blur()
+      e.preventDefault()
+      closeTopModal()
+      return
+    }
+    if (e.key === 'Tab') trapModalFocus(e)
+    return
+  }
+  // Ignore if typing in input/select
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+    if (e.key === 'Escape') {
+      (e.target as HTMLElement).blur()
       hideContextMenu()
     }
     return
   }
 
-  switch (e.key) {
-    case 'F5':
+  if (e.key === 'F5') {
+    e.preventDefault()
+    loadFiles()
+    return
+  }
+  if (e.key === 'Delete') {
+    if (selected.size > 0) {
       e.preventDefault()
-      loadFiles()
-      break
-
-    case 'f':
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault()
-        searchInput.focus()
-        searchInput.select()
-      }
-      break
-
-    case 'Delete':
-      if (selected.size > 0) {
-        e.preventDefault()
-        closeSelected()
-      }
-      break
-
-    case 'a':
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault()
-        const filtered = getFilteredFiles()
-        filtered.forEach(f => selected.add(fileKey(f)))
-        renderGrid()
-      }
-      break
-
-    case 'j':
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault()
-        showJournal()
-      }
-      break
-
-    case 'Escape':
+      closeSelected()
+    }
+    return
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    if (e.code === 'KeyF') {
       e.preventDefault()
-      // Close any open modals
-      document.querySelectorAll('.modal-overlay').forEach(el => el.remove())
-      hideContextMenu()
-      // Clear search
-      if (searchQuery) {
-        searchInput.value = ''
-        searchQuery = ''
-        searchClear.style.display = 'none'
-        renderGrid()
-      }
-      break
-
-    case '?':
+      searchInput.focus()
+      searchInput.select()
+      return
+    }
+    if (e.code === 'KeyA') {
       e.preventDefault()
-      showHotkeysHelp()
-      break
+      const filtered = getFilteredFiles()
+      filtered.forEach(f => selected.add(fileKey(f)))
+      renderGrid()
+      return
+    }
+    if (e.code === 'KeyJ') {
+      e.preventDefault()
+      showJournal()
+      return
+    }
+  }
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    hideContextMenu()
+    // Clear search
+    if (searchQuery) {
+      searchInput.value = ''
+      searchQuery = ''
+      searchClear.style.display = 'none'
+      renderGrid()
+    }
+    return
+  }
+  if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    showHotkeysHelp()
   }
 })
 
 function showHotkeysHelp() {
+  if (modalStack.length > 0) return
   const overlay = document.createElement('div')
   overlay.className = 'modal-overlay'
   overlay.innerHTML = `
@@ -1265,9 +1353,10 @@ function showHotkeysHelp() {
       </div>
     </div>
   `
-  document.body.appendChild(overlay)
-  overlay.querySelector<HTMLButtonElement>('#closeHotkeys')!.onclick = () => overlay.remove()
-  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove() })
+  const closeBtn = overlay.querySelector<HTMLButtonElement>('#closeHotkeys')!
+  const close = openModal(overlay, undefined, closeBtn)
+  closeBtn.onclick = () => close()
+  overlay.addEventListener('click', e => { if (e.target === overlay) close() })
 }
 
 loadTheme()

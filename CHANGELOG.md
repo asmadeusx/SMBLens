@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.8] - 2026-12-28
+
+### Fixed
+- Keyboard shortcuts now use physical key codes (`Ctrl+F`, `Ctrl+A`, `Ctrl+J` work on non-Latin layouts such as Russian)
+- Modal dialogs are managed by a stack: `Esc` closes the top modal and resolves pending confirmations, focus returns to the trigger, `Tab` is trapped inside the dialog, and background hotkeys are blocked while a modal is open
+- Confirm dialogs support `Enter` in the reason field and expose proper dialog semantics (`role="dialog"`, `aria-modal`)
+
 ## [1.1.7] - 2026-12-28
 
 ### Fixed
