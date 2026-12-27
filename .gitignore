@@ -32,6 +32,9 @@ Desktop.ini
 # roadmap
 roadmap.md
 
+# local work journal
+tasks.md
+
 # Wails build artifacts
 build/windows/info.json
 frontend/package.json.md5

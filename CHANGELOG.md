@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-28
+
+### Fixed
+- File selection is now keyed by the full file identity (ID + path + user) instead of numeric ID only, preventing selection from leaking onto other files after refresh or when switching servers
+- Selection is cleared when the loaded server changes, pruned when rows disappear, and stale in-flight list responses are ignored
+- Close button and close flow are locked while a close operation is in progress
+
 ## [1.1.4] - 2026-12-16
 
 ### Added

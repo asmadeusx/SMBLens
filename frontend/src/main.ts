@@ -32,12 +32,18 @@ interface CloseReport {
 // State
 let server = ''
 let files: FileRow[] = []
-let selected = new Set<number>()
-let anchorId: number | null = null
-let renderedIds: number[] = []
+let selected = new Set<string>()
+let anchorKey: string | null = null
+let renderedKeys: string[] = []
+let loadSeq = 0
+let closing = false
 let autoRefresh = false
 let autoTimer: number | null = null
 let autoInterval = 10
+
+function fileKey(f: Pick<FileRow, 'id' | 'path' | 'user'>): string {
+  return JSON.stringify([f.id, f.path, f.user])
+}
 
 // Filter state
 let searchQuery = ''
@@ -115,35 +121,59 @@ function rememberServer(srv: string) {
 
 // Load files
 async function loadFiles() {
+  if (closing) return
   const srv = serverInput.value.trim()
   if (!srv) {
     alert(t('err_server_required'))
     return
   }
-  server = srv
+  const seq = ++loadSeq
 
   refreshBtn.disabled = true
   refreshBtn.textContent = t('loading')
 
   try {
-    files = await ListFiles(server)
+    const loaded = await ListFiles(srv)
+    if (seq !== loadSeq) return
+    const serverChanged = srv.toLowerCase() !== server.toLowerCase()
+    files = loaded
+    server = srv
+    if (serverChanged) {
+      selected.clear()
+      anchorKey = null
+    } else {
+      const present = new Set(files.map(fileKey))
+      for (const key of Array.from(selected)) {
+        if (!present.has(key)) selected.delete(key)
+      }
+      if (anchorKey !== null && !present.has(anchorKey)) anchorKey = null
+    }
     rememberServer(server)
     lastUpdated = new Date().toLocaleTimeString()
     renderGrid()
     statusUpdated.textContent = t('status_updated', { time: lastUpdated })
   } catch (err) {
+    if (seq !== loadSeq) return
     alert(`Error: ${formatError(err)}`)
   } finally {
-    refreshBtn.disabled = false
-    refreshBtn.textContent = t('btn_refresh')
+    if (seq === loadSeq) {
+      refreshBtn.disabled = false
+      refreshBtn.textContent = t('btn_refresh')
+    }
   }
 }
 
 // Close files
 async function closeSelected() {
-  if (selected.size === 0) return
+  if (closing || selected.size === 0) return
 
-  const selectedFiles = files.filter(f => selected.has(f.id))
+  const selectedFiles = files.filter(f => selected.has(fileKey(f)))
+  if (selectedFiles.length === 0) {
+    selected.clear()
+    anchorKey = null
+    renderGrid()
+    return
+  }
   const totalLocks = selectedFiles.reduce((sum, f) => sum + f.locks, 0)
   const users = new Set(selectedFiles.map(f => f.user))
 
@@ -151,23 +181,27 @@ async function closeSelected() {
   if (reason === null) return
 
   const keys = selectedFiles.map(f => ({ id: f.id, path: f.path, user: f.user }))
+  closing = true
+  refreshBtn.disabled = true
+  refreshBtn.textContent = t('closing')
+  closeBtn.disabled = true
+  let closed = false
 
   try {
-    refreshBtn.disabled = true
-    refreshBtn.textContent = t('closing')
-
     const report = await CloseFiles(server, keys, reason)
     showResultModal(report)
-
+    closed = true
     selected.clear()
-    anchorId = null
-    await loadFiles()
+    anchorKey = null
   } catch (err) {
     alert(`Error: ${formatError(err)}`)
   } finally {
+    closing = false
     refreshBtn.disabled = false
     refreshBtn.textContent = t('btn_refresh')
+    closeBtn.disabled = selected.size === 0
   }
+  if (closed) await loadFiles()
 }
 
 function showConfirmModal(files: FileRow[], userCount: number, totalLocks: number): Promise<string | null> {
@@ -268,12 +302,13 @@ function showDangerConfirm(title: string, message: string, confirmLabel: string)
 function renderGrid() {
   const all = getFilteredFiles()
   const rows = fileShown === Infinity ? all : all.slice(0, fileShown)
-  renderedIds = rows.map(f => f.id)
+  renderedKeys = rows.map(fileKey)
   const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
   gridBody.innerHTML = rows.map(f => {
-    const checked = selected.has(f.id) ? 'checked' : ''
-    const selClass = selected.has(f.id) ? 'sel' : ''
+    const key = fileKey(f)
+    const checked = selected.has(key) ? 'checked' : ''
+    const selClass = selected.has(key) ? 'sel' : ''
 
     return `
       <tr class="${selClass}" data-id="${f.id}">
@@ -297,7 +332,7 @@ function renderGrid() {
   }
   updateFilePager(all.length, shown)
 
-  closeBtn.disabled = selected.size === 0
+  closeBtn.disabled = closing || selected.size === 0
   closeBtn.textContent = selected.size > 0
     ? t('close_btn', { n: selected.size })
     : t('btn_close_selected')
@@ -561,48 +596,51 @@ autoSelect.addEventListener('change', e => {
   if (autoRefresh) setAutoRefresh(true)
 })
 
-function toggleSelect(id: number) {
-  if (selected.has(id)) selected.delete(id)
-  else selected.add(id)
+function toggleSelect(key: string) {
+  if (selected.has(key)) selected.delete(key)
+  else selected.add(key)
 }
 
-function selectRange(targetId: number) {
-  if (anchorId === null) { toggleSelect(targetId); anchorId = targetId; return }
-  const a = renderedIds.indexOf(anchorId)
-  const b = renderedIds.indexOf(targetId)
-  if (a === -1 || b === -1) { toggleSelect(targetId); anchorId = targetId; return }
+function selectRange(targetKey: string) {
+  if (anchorKey === null) { toggleSelect(targetKey); anchorKey = targetKey; return }
+  const a = renderedKeys.indexOf(anchorKey)
+  const b = renderedKeys.indexOf(targetKey)
+  if (a === -1 || b === -1) { toggleSelect(targetKey); anchorKey = targetKey; return }
   const lo = Math.min(a, b), hi = Math.max(a, b)
-  for (let i = lo; i <= hi; i++) selected.add(renderedIds[i])
+  for (let i = lo; i <= hi; i++) selected.add(renderedKeys[i])
 }
 
 gridBody.addEventListener('click', e => {
   const tr = (e.target as HTMLElement).closest('tr[data-id]') as HTMLTableRowElement | null
   if (!tr) return
   const id = parseInt(tr.dataset.id!)
+  const file = files.find(f => f.id === id)
+  if (!file) return
+  const key = fileKey(file)
   const me = e as MouseEvent
   const check = (e.target as HTMLElement).closest('input.row-check') as HTMLInputElement | null
 
   if (me.shiftKey) {
     if (check) e.preventDefault()
-    selectRange(id)
+    selectRange(key)
     renderGrid()
     return
   }
   if (me.ctrlKey || me.metaKey) {
     if (check) e.preventDefault()
-    toggleSelect(id)
-    anchorId = id
+    toggleSelect(key)
+    anchorKey = key
     renderGrid()
     return
   }
   if (check) {
-    if (check.checked) selected.add(id)
-    else selected.delete(id)
-    anchorId = id
+    if (check.checked) selected.add(key)
+    else selected.delete(key)
+    anchorKey = key
     renderGrid()
     return
   }
-  anchorId = id
+  anchorKey = key
 })
 
 searchInput.addEventListener('input', e => {
@@ -1120,7 +1158,7 @@ document.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault()
         const filtered = getFilteredFiles()
-        filtered.forEach(f => selected.add(f.id))
+        filtered.forEach(f => selected.add(fileKey(f)))
         renderGrid()
       }
       break
