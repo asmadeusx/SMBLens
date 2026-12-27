@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
+### Added
+- Redesigned glass-glow landing page (RU/EN): animated ambient orbs and grid, frosted glass panels and screenshot frames, cyan/indigo/violet gradients with glow accents, floating hero chips, pointer-follow card highlight, staggered scroll reveal, responsive layout, theme-aware light/dark styling, skip link and noscript fallback
+- Application adopts the same glass-glow palette: translucent toolbars/table/status bar, glass modals and context menus, gradient primary/danger buttons with glow shadows, animated ambient background, styled scrollbars, smooth transform/opacity transitions and `prefers-reduced-motion` support
+- Landing feature copy updated for skipped-file reasons, CLI exit code 3, 12-hour update cache, WebView2/Runtime note and keyboard/mouse gestures
+
+### Changed
+- Landing screenshots declare width/height and below-the-fold images use lazy/async decoding
+- Landing CSS and application CSS now share the same design tokens (background, glass surfaces, borders, cyan/indigo/violet accents, status colors)
+
 ## [1.1.18] - 2026-12-28
 
 ### Fixed
