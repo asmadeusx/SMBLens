@@ -87,7 +87,7 @@ func isNewer(a, b string) bool {
 
 func parseVersion(v string) [3]int {
 	var out [3]int
-	parts := strings.SplitN(strings.TrimSpace(v), ".", 3)
+	parts := strings.SplitN(strings.TrimPrefix(strings.TrimSpace(v), "v"), ".", 3)
 	for i := 0; i < 3 && i < len(parts); i++ {
 		// strip pre-release/build suffix (e.g. "2-beta" -> "2")
 		s := parts[i]
