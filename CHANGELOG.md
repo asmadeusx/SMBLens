@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.11] - 2026-12-28
+
+### Added
+- Windows executable metadata: company, product, version, copyright and description are now populated via `wails.json` info
+- Release archives now include `LICENSE`, `README.md` and `README_EN.md` alongside both executables and the CLI quick reference
+
+### Changed
+- All GitHub Actions are pinned to full commit SHAs for the used major versions
+- Repository security features enabled: vulnerability alerts, Dependabot security updates, secret scanning with push protection and SHA pinning requirement
+
 ## [1.1.10] - 2026-12-28
 
 ### Added

@@ -10,11 +10,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -53,8 +53,9 @@ jobs:
           Copy-Item "build/bin/SMBLens.exe"     -Destination "SMBLens.exe"     -Force
           Copy-Item "build/bin/SMBLens-cli.exe" -Destination "SMBLens-cli.exe" -Force
 
-          Compress-Archive -Path "SMBLens.exe","SMBLens-cli.exe","readme_cli.md" -DestinationPath "${base}.zip" -Force
-          & "C:\Program Files\7-Zip\7z.exe" a -t7z "${base}.7z" "SMBLens.exe" "SMBLens-cli.exe" "readme_cli.md" -mx=9
+          $archiveFiles = @("SMBLens.exe","SMBLens-cli.exe","readme_cli.md","README.md","README_EN.md","LICENSE")
+          Compress-Archive -Path $archiveFiles -DestinationPath "${base}.zip" -Force
+          & "C:\Program Files\7-Zip\7z.exe" a -t7z "${base}.7z" "SMBLens.exe" "SMBLens-cli.exe" "readme_cli.md" "README.md" "README_EN.md" "LICENSE" -mx=9
 
           $hashExe = (Get-FileHash "SMBLens.exe"     -Algorithm SHA256).Hash.ToLower()
           $hashCli = (Get-FileHash "SMBLens-cli.exe" -Algorithm SHA256).Hash.ToLower()
@@ -98,7 +99,7 @@ jobs:
           Write-Host "Changelog section for v${ver}:"
           Get-Content changelog-section.md
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ github.ref_name }}
           name: SMBLens ${{ github.ref_name }}
