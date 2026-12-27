@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.17] - 2026-12-28
+
+### Fixed
+- Update checker caches the result for 12 hours per app version, validates cached payloads and restricts click-through URLs to the GitHub repository; prerelease tags are no longer offered as updates
+- `scripts/bump-version.ps1` rewritten with ASCII-only output (Windows PowerShell 5.1 safe), fail-fast on missing files/patterns, duplicate numbering removed, and CHANGELOG skeleton without empty bullets
+
 ## [1.1.16] - 2026-12-28
 
 ### Changed

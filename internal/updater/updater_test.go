@@ -67,6 +67,21 @@ func TestLatestFromURLSuccess(t *testing.T) {
 	}
 }
 
+func TestLatestFromURLPrereleaseIsNotOffered(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"tag_name":"v9.0.0-rc.1","html_url":"https://example.test/pre"}`)
+	}))
+	defer srv.Close()
+
+	res, err := latestFromURL("1.1.16", srv.URL)
+	if err != nil {
+		t.Fatalf("latestFromURL: %v", err)
+	}
+	if res.Available {
+		t.Fatalf("prerelease must not be offered: %+v", res)
+	}
+}
+
 func TestLatestFromURLErrors(t *testing.T) {
 	cases := []struct {
 		name   string

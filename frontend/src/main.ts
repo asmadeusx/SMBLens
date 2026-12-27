@@ -1265,29 +1265,82 @@ const lastServer = readLS(LAST_SERVER_KEY)
 if (lastServer && !serverInput.value) serverInput.value = lastServer
 
 // Load version + check for updates
+interface UpdateInfo {
+  current: string
+  latest: string
+  url: string
+  available: boolean
+}
+
 const updateBadge = document.querySelector<HTMLSpanElement>('#updateBadge')!
-Promise.all([
-  GetVersion(),
-  CheckForUpdate().catch(() => null),
-]).then(([v, upd]) => {
+const UPDATE_CACHE_KEY = 'smblens.updateCache'
+const UPDATE_TTL_MS = 12 * 60 * 60 * 1000
+const RELEASES_PREFIX = 'https://github.com/asmadeusx/SMBLens/'
+let currentUpdate: UpdateInfo | null = null
+
+function isUpdateInfo(v: any): v is UpdateInfo {
+  return !!v && typeof v.current === 'string' && typeof v.latest === 'string' &&
+    typeof v.url === 'string' && typeof v.available === 'boolean'
+}
+
+function loadUpdateCache(version: string): UpdateInfo | null {
+  try {
+    const raw = readLS(UPDATE_CACHE_KEY)
+    if (!raw) return null
+    const c = JSON.parse(raw)
+    if (!c || typeof c.checkedAt !== 'number' || !isUpdateInfo(c.result)) return null
+    if (c.result.current !== version || Date.now() - c.checkedAt > UPDATE_TTL_MS) return null
+    return c.result
+  } catch {
+    return null
+  }
+}
+
+function saveUpdateCache(result: UpdateInfo) {
+  writeLS(UPDATE_CACHE_KEY, JSON.stringify({ checkedAt: Date.now(), result }))
+}
+
+function renderUpdateBadge(upd: UpdateInfo) {
+  updateBadge.hidden = false
+  if (upd.available) {
+    const url = upd.url.startsWith(RELEASES_PREFIX) ? upd.url : `${RELEASES_PREFIX}releases/latest`
+    updateBadge.className = 'update-badge new'
+    updateBadge.textContent = t('update_available')
+    updateBadge.title = `${t('update_got_to_release')} v${upd.latest}`
+    updateBadge.onclick = () => (window as any).runtime.BrowserOpenURL(url)
+  } else {
+    updateBadge.className = 'update-badge ok'
+    updateBadge.textContent = t('update_uptodate')
+    updateBadge.title = ''
+    updateBadge.onclick = null
+  }
+}
+
+async function initVersionInfo() {
+  let v = ''
+  try {
+    v = await GetVersion()
+  } catch {
+    appVersion.textContent = 'v?'
+    return
+  }
   appVersion.textContent = `v${v}`
-  if (upd) {
-    updateBadge.hidden = false
-    if (upd.available) {
-      updateBadge.className = 'update-badge new'
-      updateBadge.textContent = t('update_available')
-      updateBadge.title = `${t('update_got_to_release')} v${upd.latest}`
-      updateBadge.onclick = () => (window as any).runtime.BrowserOpenURL(upd.url)
-    } else {
-      updateBadge.className = 'update-badge ok'
-      updateBadge.textContent = t('update_uptodate')
-      updateBadge.title = ''
-      updateBadge.onclick = null
+  let upd = loadUpdateCache(v)
+  if (!upd) {
+    try {
+      upd = await CheckForUpdate()
+      if (isUpdateInfo(upd)) saveUpdateCache(upd)
+    } catch {
+      upd = null
     }
   }
-}).catch(() => {
-  appVersion.textContent = 'v?'
-})
+  if (upd && isUpdateInfo(upd)) {
+    currentUpdate = upd
+    renderUpdateBadge(upd)
+  }
+}
+
+initVersionInfo()
 
 // Theme management
 type Theme = 'dark' | 'light'
@@ -1482,10 +1535,8 @@ function applyLang() {
   statusUpdated.textContent = lastUpdated ? t('status_updated', { time: lastUpdated }) : t('status_never')
   journalBtn.title = t('btn_journal')
   applySortIndicators()
-  if (!updateBadge.hidden) {
-  updateBadge.textContent = updateBadge.classList.contains('new')
-    ? t('update_available')
-    : t('update_uptodate')
+  if (!updateBadge.hidden && currentUpdate) {
+    renderUpdateBadge(currentUpdate)
   }
 }
 

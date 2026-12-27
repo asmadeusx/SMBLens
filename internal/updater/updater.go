@@ -60,16 +60,17 @@ func latestFromURL(current, url string) (Result, error) {
 	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
 		return Result{}, err
 	}
-	latest := strings.TrimPrefix(rel.TagName, "v")
+	latest := strings.TrimPrefix(strings.TrimSpace(rel.TagName), "v")
 	if latest == "" || rel.HTMLURL == "" {
 		return Result{}, fmt.Errorf("empty release info")
 	}
+	prerelease := strings.Contains(latest, "-")
 
 	return Result{
 		Current:   current,
 		Latest:    latest,
 		URL:       rel.HTMLURL,
-		Available: isNewer(latest, current),
+		Available: !prerelease && isNewer(latest, current),
 	}, nil
 }
 
