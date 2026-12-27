@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `smb` planner uses an injectable backend (netapi by default) so revalidation and cancellation are unit-testable without WinAPI
 - Updater request logic extracted to `latestFromURL` for httptest coverage
 - CI/release use Wails CLI `v2.17.3`, matching `go.mod`; CI gets read-only token permissions
+- Build toolchain requires Go 1.26.12 (latest 1.26 patch) to pick up standard-library security fixes
 - Journal CSV export includes `ItemSkipReason`
 
 ## [1.1.9] - 2026-12-28
