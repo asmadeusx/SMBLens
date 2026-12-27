@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.14] - 2026-12-28
+
+### Fixed
+- Settings storage now uses the same fallback chain as the journal (exe folder → `%LOCALAPPDATA%\SMBLens` → temp), including lookup of an existing fallback file and switching to a writable location on save
+- Loading a partial or old settings JSON keeps the default retention (30 days) for missing fields instead of silently disabling cleanup
+- Settings are written atomically via a temporary file in the same directory and rename
+
+### Changed
+- README notes the shared fallback location for journal and settings
+
 ## [1.1.13] - 2026-12-28
 
 ### Changed

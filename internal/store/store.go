@@ -17,46 +17,78 @@ type Settings struct {
 // Default returns settings used when no file exists yet.
 func Default() Settings { return Settings{RetentionDays: 30} }
 
-var path string
+var (
+	path          string
+	fallbackPaths []string
+)
+
+func candidatePaths() []string {
+	dirs := make([]string, 0, 3)
+	if ex, err := os.Executable(); err == nil {
+		dirs = append(dirs, filepath.Dir(ex))
+	}
+	if la := os.Getenv("LOCALAPPDATA"); la != "" {
+		dirs = append(dirs, filepath.Join(la, "SMBLens"))
+	}
+	dirs = append(dirs, os.TempDir())
+
+	seen := make(map[string]bool, len(dirs))
+	out := make([]string, 0, len(dirs))
+	for _, dir := range dirs {
+		p := filepath.Join(dir, "smblens_settings.json")
+		if seen[p] {
+			continue
+		}
+		seen[p] = true
+		out = append(out, p)
+	}
+	return out
+}
 
 // Init resolves the settings file location: next to the executable,
 // falling back to %LOCALAPPDATA%\SMBLens, then temp.
 func Init() {
-	if ex, err := os.Executable(); err == nil {
-		path = filepath.Join(filepath.Dir(ex), "smblens_settings.json")
-		return
-	}
-	if la := os.Getenv("LOCALAPPDATA"); la != "" {
-		path = filepath.Join(la, "SMBLens", "smblens_settings.json")
-		return
-	}
-	path = filepath.Join(os.TempDir(), "smblens_settings.json")
+	paths := candidatePaths()
+	path = paths[0]
+	fallbackPaths = paths
 }
 
 // GetPath returns the resolved settings file path.
 func GetPath() string { return path }
 
-// Load reads settings; missing or corrupt file yields defaults.
+// Load reads settings; missing fields or a corrupt file yield defaults.
 func Load() Settings {
 	s := Default()
 	if path == "" {
 		return s
 	}
 	data, err := os.ReadFile(path)
+	if err != nil && os.IsNotExist(err) {
+		for _, p := range fallbackPaths {
+			if p == path {
+				continue
+			}
+			if b, readErr := os.ReadFile(p); readErr == nil {
+				data, err = b, nil
+				path = p
+				break
+			}
+		}
+	}
 	if err != nil {
 		return s
 	}
-	var file Settings
-	if err := json.Unmarshal(data, &file); err != nil {
-		return s
+	if err := json.Unmarshal(data, &s); err != nil {
+		return Default()
 	}
-	if file.RetentionDays < 0 {
-		file.RetentionDays = 0
+	if s.RetentionDays < 0 {
+		s.RetentionDays = 0
 	}
-	return file
+	return s
 }
 
-// Save writes settings to disk.
+// Save writes settings to disk atomically, falling back to the next
+// candidate location if the configured path is not writable.
 func Save(s Settings) error {
 	if path == "" {
 		return fmt.Errorf("store: not initialized")
@@ -68,11 +100,47 @@ func Save(s Settings) error {
 	if err != nil {
 		return fmt.Errorf("store: marshal: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return fmt.Errorf("store: mkdir: %w", err)
+
+	targets := []string{path}
+	for _, p := range fallbackPaths {
+		if p != path {
+			targets = append(targets, p)
+		}
 	}
-	if err := os.WriteFile(path, data, 0644); err != nil {
-		return fmt.Errorf("store: write: %w", err)
+
+	var lastErr error
+	for _, target := range targets {
+		if err := writeAtomic(target, data); err == nil {
+			path = target
+			return nil
+		} else {
+			lastErr = err
+		}
+	}
+	return fmt.Errorf("store: write: %w", lastErr)
+}
+
+func writeAtomic(target string, data []byte) error {
+	dir := filepath.Dir(target)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return fmt.Errorf("mkdir: %w", err)
+	}
+	tmp, err := os.CreateTemp(dir, "smblens_settings-*.tmp")
+	if err != nil {
+		return fmt.Errorf("create temp: %w", err)
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return fmt.Errorf("write temp: %w", err)
+	}
+	_ = tmp.Chmod(0644)
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("close temp: %w", err)
+	}
+	if err := os.Rename(tmpName, target); err != nil {
+		return fmt.Errorf("rename: %w", err)
 	}
 	return nil
 }

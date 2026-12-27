@@ -27,7 +27,7 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 - **Customizable table** — draggable column widths persisted; click-header sorting (asc/desc/reset) persisted; recent servers with last-server prefill
 - **Client column** — built from `NetSessionEnum` and matched by username; if a user has multiple sessions, all clients are shown
 - **Keyboard shortcuts** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; help on "?"
-- **Portable** — archive with GUI and CLI, no installation required; journal and settings are created next to the exe
+- **Portable** — archive with GUI and CLI, no installation required; journal and settings are created next to the exe (fallback: `%LOCALAPPDATA%\SMBLens`)
 
 ## Headless CLI (SMBLens-cli.exe)
 
