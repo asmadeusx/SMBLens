@@ -19,7 +19,7 @@
           <path d="M6 6.5h.01M6 17.5h.01" />
         </svg>
         <input id="serverInput" list="recentServers" data-i18n-placeholder="server_placeholder"
-          placeholder="Server DNS or IP..." spellcheck="false">
+          placeholder="Server DNS or IP..." aria-label="Server address" spellcheck="false">
         <datalist id="recentServers"></datalist>
       </div>
       <button id="refreshBtn" class="btn primary" data-i18n="btn_refresh">Refresh</button>
@@ -33,9 +33,9 @@
         <option value="10" selected>10s</option>
         <option value="30">30s</option>
       </select>
-      <button id="themeToggle" class="btn icon" title="Theme"></button>
-      <button id="langToggle" class="btn icon" title="Language">EN</button>
-      <button id="hotkeysBtn" class="btn icon" title="Keyboard shortcuts">
+      <button id="themeToggle" class="btn icon" title="Theme" aria-label="Theme"></button>
+      <button id="langToggle" class="btn icon" title="Language" aria-label="Switch language">EN</button>
+      <button id="hotkeysBtn" class="btn icon" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
           stroke-linejoin="round">
           <circle cx="12" cy="12" r="10" />
@@ -44,7 +44,7 @@
         </svg>
       </button>
       <button id="closeBtn" class="btn danger" disabled>Close selected</button>
-      <button id="journalBtn" class="btn icon" title="Journal">
+      <button id="journalBtn" class="btn icon" title="Journal" aria-label="Journal">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
           stroke-linejoin="round">
           <path d="M4 4h16v16H4z" />
@@ -60,8 +60,8 @@
           <path d="M21 21l-4.3-4.3" />
         </svg>
         <input id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="Keywords (space-separated)..."
-          spellcheck="false">
-        <button id="searchClear" class="btn icon" style="display:none">✕</button>
+          aria-label="Search open files" spellcheck="false">
+        <button id="searchClear" class="btn icon" style="display:none" aria-label="Clear search">✕</button>
       </div>
       <button id="scopeBtn" class="btn">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -81,12 +81,12 @@
         <option value="500" selected>500</option>
         <option value="0" data-i18n="page_all">All</option>
       </select>
-      <button id="exportBtn" class="btn icon" title="Export CSV">
+      <button id="exportBtn" class="btn icon" title="Export CSV" aria-label="Export CSV">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
         </svg>
       </button>
-      <button id="exportJsonBtn" class="btn icon" title="Export JSON">
+      <button id="exportJsonBtn" class="btn icon" title="Export JSON" aria-label="Export JSON">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
           stroke-linejoin="round">
           <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" />
@@ -117,11 +117,11 @@
     </div>
 
     <div class="statusbar">
-      <span id="statusCounts"></span>
+      <span id="statusCounts" aria-live="polite"></span>
       <span id="appVersion" class="version"></span>
       <span id="updateBadge" class="update-badge" hidden></span>
       <span class="sp"></span>
-      <span id="statusUpdated"></span>
+      <span id="statusUpdated" aria-live="polite"></span>
     </div>
   </div>
   <script type="module" src="/src/main.ts"></script>

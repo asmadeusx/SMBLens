@@ -54,6 +54,22 @@ function fileKey(f: Pick<FileRow, 'id' | 'path' | 'user'>): string {
   return JSON.stringify([f.id, f.path, f.user])
 }
 
+function readLS(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writeLS(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 // Filter state
 let searchQuery = ''
 let searchScope = new Set(['path', 'user'])
@@ -109,7 +125,7 @@ const recentList = document.querySelector<HTMLDataListElement>('#recentServers')
 
 function getRecentServers(): string[] {
   try {
-    const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')
+    const v = JSON.parse(readLS(RECENT_KEY) || '[]')
     return Array.isArray(v) ? v.filter((x: any) => typeof x === 'string') : []
   } catch {
     return []
@@ -123,8 +139,8 @@ function renderRecentServers() {
 function rememberServer(srv: string) {
   const list = getRecentServers().filter(s => s !== srv)
   list.unshift(srv)
-  localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8)))
-  localStorage.setItem(LAST_SERVER_KEY, srv)
+  writeLS(RECENT_KEY, JSON.stringify(list.slice(0, 8)))
+  writeLS(LAST_SERVER_KEY, srv)
   renderRecentServers()
 }
 
@@ -438,7 +454,7 @@ function renderGrid() {
 
     return `
       <tr class="${selClass}" data-id="${f.id}">
-        <td><input type="checkbox" class="row-check" data-id="${f.id}" ${checked}></td>
+        <td><input type="checkbox" class="row-check" data-id="${f.id}" aria-label="${escapeHtml(f.path)} — ${escapeHtml(f.user)}" ${checked}></td>
         <td class="mono" title="${escapeHtml(f.path)}">${searchScope.has('path') ? highlightText(f.path, tokens) : escapeHtml(f.path)}</td>
         <td>${searchScope.has('user') ? highlightText(f.user, tokens) : escapeHtml(f.user)}</td>
         <td><span class="badge client" title="${escapeHtml(f.client)}">${f.client ? (searchScope.has('client') ? highlightText(f.client, tokens) : escapeHtml(f.client)) : '—'}</span></td>
@@ -457,11 +473,7 @@ function renderGrid() {
       : t('status_files_filtered', { shown, total: files.length, files: t('files', { n: files.length }) })
   }
   updateFilePager(all.length, shown)
-
-  closeBtn.disabled = closing || selected.size === 0
-  closeBtn.textContent = selected.size > 0
-    ? t('close_btn', { n: selected.size })
-    : t('btn_close_selected')
+  updateCloseButton()
 }
 
 function getFilteredFiles(): FileRow[] {
@@ -496,7 +508,7 @@ function getCellText(f: FileRow, col: string): string {
 
 function loadSort() {
   try {
-    const s = JSON.parse(localStorage.getItem(SORT_KEY) || 'null')
+    const s = JSON.parse(readLS(SORT_KEY) || 'null')
     if (s && (s.col === null || ['path', 'user', 'client', 'mode', 'locks'].includes(s.col)) && (s.dir === 'asc' || s.dir === 'desc')) {
       sortCol = s.col
       sortDir = s.dir
@@ -505,7 +517,7 @@ function loadSort() {
 }
 
 function saveSort() {
-  localStorage.setItem(SORT_KEY, JSON.stringify({ col: sortCol, dir: sortDir }))
+  writeLS(SORT_KEY, JSON.stringify({ col: sortCol, dir: sortDir }))
 }
 
 function applySort(rows: FileRow[]): FileRow[] {
@@ -521,19 +533,39 @@ function applySort(rows: FileRow[]): FileRow[] {
 }
 
 function loadFilePage() {
-  const v = parseInt(localStorage.getItem(FILE_PAGE_KEY) || '500', 10)
+  const v = parseInt(readLS(FILE_PAGE_KEY) || '500', 10)
   fileChunk = [50, 100, 500, 0].includes(v) ? v : 500
   fileShown = fileChunk === 0 ? Infinity : fileChunk
 }
 
 function saveFilePage() {
-  localStorage.setItem(FILE_PAGE_KEY, String(fileChunk))
+  writeLS(FILE_PAGE_KEY, String(fileChunk))
 }
 
 function updateFilePager(total: number, shown: number) {
   const need = shown < total
   filePager.hidden = !need
   if (need) fileMoreBtn.textContent = t('pager_more', { n: fileChunk })
+}
+
+function updateCloseButton() {
+  closeBtn.disabled = closing || selected.size === 0
+  closeBtn.textContent = selected.size > 0
+    ? t('close_btn', { n: selected.size })
+    : t('btn_close_selected')
+}
+
+function updateSelectionUI() {
+  const trs = gridBody.querySelectorAll<HTMLTableRowElement>('tr[data-id]')
+  trs.forEach((tr, i) => {
+    const key = renderedKeys[i]
+    if (!key) return
+    const isSelected = selected.has(key)
+    tr.classList.toggle('sel', isSelected)
+    const cb = tr.querySelector<HTMLInputElement>('input.row-check')
+    if (cb) cb.checked = isSelected
+  })
+  updateCloseButton()
 }
 
 function applySortIndicators() {
@@ -557,19 +589,30 @@ function applySortIndicators() {
   })
 }
 
+function toggleSort(col: string) {
+  if (sortCol !== col) { sortCol = col as SortCol; sortDir = 'asc' }
+  else if (sortDir === 'asc') { sortDir = 'desc' }
+  else { sortCol = null; sortDir = 'asc' }
+  saveSort()
+  applySortIndicators()
+  renderGrid()
+}
+
 function initSort() {
   document.querySelectorAll<HTMLTableCellElement>('th[data-col]').forEach(th => {
     const col = th.dataset.col!
     if (col === 'check') return
+    th.tabIndex = 0
     th.addEventListener('click', e => {
       if (resizing) return
       if ((e.target as HTMLElement).closest('.resize-handle')) return
-      if (sortCol !== col) { sortCol = col as SortCol; sortDir = 'asc' }
-      else if (sortDir === 'asc') { sortDir = 'desc' }
-      else { sortCol = null; sortDir = 'asc' }
-      saveSort()
-      applySortIndicators()
-      renderGrid()
+      toggleSort(col)
+    })
+    th.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        toggleSort(col)
+      }
     })
   })
 }
@@ -615,14 +658,14 @@ function escapeHtml(text: string): string {
   }[c]!))
 }
 
-// Map "Op failed: win32 code N" to localized text; unknown code -> original string.
+// Map "… win32 code N" to localized text; unknown code -> original string.
 function formatError(err: unknown): string {
   const s = String(err)
-  const m = s.match(/^(Net\w+) failed: win32 code (\d+)$/)
+  const m = s.match(/win32 code (\d+)$/)
   if (!m) return s
-  const key = 'winerr_' + m[2]
+  const key = 'winerr_' + m[1]
   const loc = t(key)
-  return loc === key ? s : `${loc} (${m[2]})`
+  return loc === key ? s : `${loc} (${m[1]})`
 }
 
 // Auto-refresh toggle
@@ -688,20 +731,27 @@ function initResize() {
 }
 
 function saveColWidths() {
-  localStorage.setItem('smblens.colWidths', JSON.stringify(Object.fromEntries(colWidths)))
+  writeLS('smblens.colWidths', JSON.stringify(Object.fromEntries(colWidths)))
 }
 
 function loadColWidths() {
-  const saved = localStorage.getItem('smblens.colWidths')
-  if (saved) {
+  const saved = readLS('smblens.colWidths')
+  if (!saved) return
+  try {
     const widths = JSON.parse(saved)
+    if (!widths || typeof widths !== 'object') return
+    const allowed = ['path', 'user', 'client', 'mode', 'locks']
     for (const [col, width] of Object.entries(widths)) {
+      if (!allowed.includes(col) || typeof width !== 'number' || !Number.isFinite(width)) continue
+      const clamped = Math.min(2000, Math.max(MIN_COL_WIDTH, width))
       const th = document.querySelector<HTMLElement>(`th[data-col="${col}"]`)
       if (th) {
-        th.style.width = `${width}px`
-        colWidths.set(col, width as number)
+        th.style.width = `${clamped}px`
+        colWidths.set(col, clamped)
       }
     }
+  } catch {
+    /* ignore corrupted storage */
   }
 }
 
@@ -749,21 +799,21 @@ gridBody.addEventListener('click', e => {
   if (me.shiftKey) {
     if (check) e.preventDefault()
     selectRange(key)
-    renderGrid()
+    updateSelectionUI()
     return
   }
   if (me.ctrlKey || me.metaKey) {
     if (check) e.preventDefault()
     toggleSelect(key)
     anchorKey = key
-    renderGrid()
+    updateSelectionUI()
     return
   }
   if (check) {
     if (check.checked) selected.add(key)
     else selected.delete(key)
     anchorKey = key
-    renderGrid()
+    updateSelectionUI()
     return
   }
   anchorKey = key
@@ -898,13 +948,13 @@ let journalShown = 30
 const JOURNAL_PAGE_KEY = 'smblens.journalPage'
 
 function loadJournalPage() {
-  const v = parseInt(localStorage.getItem(JOURNAL_PAGE_KEY) || '30', 10)
+  const v = parseInt(readLS(JOURNAL_PAGE_KEY) || '30', 10)
   journalChunk = [5, 15, 30, 100].includes(v) ? v : 30
   journalShown = journalChunk
 }
 
 function saveJournalPage() {
-  localStorage.setItem(JOURNAL_PAGE_KEY, String(journalChunk))
+  writeLS(JOURNAL_PAGE_KEY, String(journalChunk))
 }
 
 function updateJournalPager(overlay: HTMLElement, total: number, shown: number) {
@@ -1051,7 +1101,10 @@ async function showJournal() {
       alert(t('journal_cleared', { n: removed }))
       journalCache = []
       journalTokens = []
+      journalServers.clear()
       searchEl.value = ''
+      serverFilter.innerHTML = `<option value="">${t('journal_all_servers')}</option>`
+      serverFilter.value = ''
       renderJournalList(overlay)
       await loadJournalStats(overlay)
     } catch (err) {
@@ -1159,7 +1212,7 @@ function renderJournalList(overlay: HTMLElement) {
     }).join('')
 
     return `
-      <div class="journal-entry" data-id="${escapeHtml(String(e.ts ?? ''))}">
+      <div class="journal-entry" data-id="${escapeHtml(String(e.ts ?? ''))}" tabindex="0" aria-expanded="false">
         <div class="journal-entry-header">
           <span class="journal-entry-time">${time}</span>
           <span class="journal-entry-server">${highlightText(e.server, journalTokens)}</span>
@@ -1179,8 +1232,18 @@ function renderJournalList(overlay: HTMLElement) {
 
   updateJournalPager(overlay, filtered.length, rows.length)
 
-  listEl.querySelectorAll('.journal-entry').forEach((el: Element) => {
-    el.addEventListener('click', () => el.classList.toggle('expanded'))
+  listEl.querySelectorAll<HTMLElement>('.journal-entry').forEach(el => {
+    const toggle = () => {
+      const expanded = el.classList.toggle('expanded')
+      el.setAttribute('aria-expanded', String(expanded))
+    }
+    el.addEventListener('click', toggle)
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        toggle()
+      }
+    })
   })
 }
 
@@ -1198,7 +1261,7 @@ applySortIndicators()
 renderScopeChips()
 renderGrid()
 renderRecentServers()
-const lastServer = localStorage.getItem(LAST_SERVER_KEY)
+const lastServer = readLS(LAST_SERVER_KEY)
 if (lastServer && !serverInput.value) serverInput.value = lastServer
 
 // Load version + check for updates
@@ -1235,22 +1298,23 @@ const THEME_ICONS: Record<Theme, string> = {
 }
 
 function applyTheme(theme: Theme) {
-  const effective = theme || 'dark'
+  const effective = theme === 'light' ? 'light' : 'dark'
   document.body.classList.toggle('light', effective === 'light')
-  localStorage.setItem('smblens.theme', effective)
+  writeLS('smblens.theme', effective)
   themeToggle.innerHTML = THEME_ICONS[effective]
-  themeToggle.title = t(effective === 'light' ? 'theme_light' : 'theme_dark')
+  const label = t(effective === 'light' ? 'theme_light' : 'theme_dark')
+  themeToggle.title = label
+  themeToggle.setAttribute('aria-label', label)
 }
 
 function loadTheme() {
-  const saved = localStorage.getItem('smblens.theme') as Theme | null
-  applyTheme(saved || 'dark')
+  const saved = readLS('smblens.theme')
+  applyTheme(saved === 'light' ? 'light' : 'dark')
 }
 
 themeToggle.addEventListener('click', () => {
-  const current = (localStorage.getItem('smblens.theme') as Theme) || 'dark'
-  const next: Theme = current === 'dark' ? 'light' : 'dark'
-  applyTheme(next)
+  const current: Theme = document.body.classList.contains('light') ? 'light' : 'dark'
+  applyTheme(current === 'dark' ? 'light' : 'dark')
 })
 
 // Hotkeys
@@ -1296,7 +1360,7 @@ document.addEventListener('keydown', e => {
       e.preventDefault()
       const filtered = getFilteredFiles()
       filtered.forEach(f => selected.add(fileKey(f)))
-      renderGrid()
+      updateSelectionUI()
       return
     }
     if (e.code === 'KeyJ') {
@@ -1397,10 +1461,22 @@ function applyLang() {
   })
   langToggle.textContent = l.toUpperCase()
   langToggle.title = t('btn_lang')
+  langToggle.setAttribute('aria-label', t('btn_lang'))
   exportBtn.title = t('btn_export')
+  exportBtn.setAttribute('aria-label', t('btn_export'))
   exportJsonBtn.title = t('btn_export_json')
+  exportJsonBtn.setAttribute('aria-label', t('btn_export_json'))
   filePageSel.title = t('page_size_title')
   hotkeysBtn.title = t('btn_hotkeys')
+  hotkeysBtn.setAttribute('aria-label', t('btn_hotkeys'))
+  journalBtn.setAttribute('aria-label', t('btn_journal'))
+  serverInput.setAttribute('aria-label', t('label_server'))
+  searchInput.setAttribute('aria-label', t('label_search'))
+  searchClear.setAttribute('aria-label', t('btn_clear_search'))
+  const theme: Theme = document.body.classList.contains('light') ? 'light' : 'dark'
+  const themeLabel = t(theme === 'light' ? 'theme_light' : 'theme_dark')
+  themeToggle.title = themeLabel
+  themeToggle.setAttribute('aria-label', themeLabel)
   renderScopeChips()
   renderGrid()
   statusUpdated.textContent = lastUpdated ? t('status_updated', { time: lastUpdated }) : t('status_never')

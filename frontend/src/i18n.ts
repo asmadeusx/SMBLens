@@ -79,6 +79,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     update_uptodate: 'Last version',
     update_got_to_release: 'Go to release',
     err_server_required: 'Enter server name or IP',
+    label_server: 'Server address',
+    label_search: 'Search open files',
+    btn_clear_search: 'Clear search',
     sort_title_none: 'Sort ascending',
     sort_title_asc: 'Sort descending',
     sort_title_desc: 'Clear sorting',
@@ -169,6 +172,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     update_uptodate: 'Последняя версия',
     update_got_to_release: 'Перейти к релизу',
     err_server_required: 'Введите имя сервера или IP',
+    label_server: 'Адрес сервера',
+    label_search: 'Поиск открытых файлов',
+    btn_clear_search: 'Очистить поиск',
     sort_title_none: 'Сортировать по возрастанию',
     sort_title_asc: 'Сортировать по убыванию',
     sort_title_desc: 'Сбросить сортировку',
@@ -182,10 +188,27 @@ const DICT: Record<Lang, Record<string, string>> = {
   }
 }
 
-let lang: Lang = (localStorage.getItem('smblens.lang') as Lang) || 'en'
+function loadSavedLang(): Lang {
+  try {
+    const saved = localStorage.getItem('smblens.lang')
+    if (saved === 'en' || saved === 'ru') return saved
+  } catch {
+    /* storage unavailable */
+  }
+  return 'ru'
+}
+
+let lang: Lang = loadSavedLang()
 
 export function getLang(): Lang { return lang }
-export function setLang(l: Lang) { lang = l; localStorage.setItem('smblens.lang', l) }
+export function setLang(l: Lang) {
+  lang = l
+  try {
+    localStorage.setItem('smblens.lang', l)
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 function pluralize(l: Lang, forms: string[], n: number): string {
   if (l === 'en') return n === 1 ? forms[0] : forms[1]
@@ -196,12 +219,17 @@ function pluralize(l: Lang, forms: string[], n: number): string {
 }
 
 export function t(key: string, vars?: Record<string, number | string>): string {
-  let s = DICT[lang][key] ?? DICT.en[key] ?? key
+  const table = DICT[lang] ?? DICT.en
+  let s = table[key] ?? DICT.en[key] ?? key
   if (s.includes('|')) {
     const forms = s.split('|')
     const n = (vars?.n as number) ?? 0
     s = pluralize(lang, forms, n)
   }
-  if (vars) for (const k in vars) s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k]))
+  if (vars) {
+    for (const k in vars) {
+      s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), () => String(vars[k]))
+    }
+  }
   return s
 }

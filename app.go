@@ -95,6 +95,9 @@ func (a *App) ListFiles(server string) ([]FileRow, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(files) == 0 {
+		return []FileRow{}, nil
+	}
 
 	// Client info is enrichment only: if sessions are unavailable,
 	// the file list must still work (Client empty -> "—" in UI).
@@ -187,6 +190,9 @@ func (a *App) GetVersion() string {
 // ExportCSV shows a save dialog and writes the given rows as UTF-8 CSV (with BOM for Excel).
 // Returns the saved path, or "" if the user cancelled.
 func (a *App) ExportCSV(rows []FileRow) (string, error) {
+	if len(rows) == 0 {
+		return "", nil
+	}
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
 		Title:           "Export CSV",
 		DefaultFilename: fmt.Sprintf("smblens_%s.csv", time.Now().Format("2006-01-02_15-04")),

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.15] - 2026-12-28
+
+### Fixed
+- Corrupted `localStorage` values (column widths, sort, paging, language, theme) no longer break startup; storage access is wrapped and saved widths are validated/clamped
+- Template placeholders in translations use function-based replacement, avoiding `$`-pattern issues in paths
+- Selection toggles update only the affected rows and close button instead of rebuilding the whole table
+- Journal server dropdown resets after clearing the journal; wrapped Win32 errors (e.g. `BuildPlan: … win32 code N`) are localized
+- Server names are normalized and validated: leading `\\` is accepted, `server\share` is rejected; `NetSessionEnum` is skipped when there are no open files
+- CLI `-out` works for the default tabular `list` output as well; summary messages are localized; empty `journal export` emits valid `[]` JSON or CSV header instead of empty output
+- Export CSV ignores an empty row list consistently with JSON export
+- GUI defaults to Russian when no language preference is saved (matching the CLI and landing page)
+
+### Changed
+- Accessibility: inputs and icon buttons have `aria-label`, statuses use `aria-live`, sortable headers support keyboard Enter/Space, row checkboxes are labeled, journal entries are keyboard-expandable with `aria-expanded`
+
 ## [1.1.14] - 2026-12-28
 
 ### Fixed

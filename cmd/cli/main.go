@@ -38,7 +38,7 @@ Output:
   (default)       human-readable table / per-file lines
   -json           JSON (list, close report)
   -csv            CSV with UTF-8 BOM (list)
-  -out FILE       write to file instead of stdout (journal export)
+  -out FILE       write output to file instead of stdout
 
 Exit codes:
   0  success (close: all attempted closes succeeded)
@@ -52,6 +52,13 @@ Notes:
 `
 
 func main() { os.Exit(run(os.Args[1:])) }
+
+func msg(lang, ru, en string) string {
+	if lang == "en" {
+		return en
+	}
+	return ru
+}
 
 func run(args []string) int {
 	if len(args) == 0 {
@@ -94,6 +101,9 @@ func enumRows(server, lang string) ([]fileRow, error) {
 	files, err := netapi.EnumOpenFiles(server)
 	if err != nil {
 		return nil, err
+	}
+	if len(files) == 0 {
+		return []fileRow{}, nil
 	}
 	clients, sessErr := netapi.ClientsByUser(server)
 	if sessErr != nil {
@@ -194,13 +204,18 @@ func cmdList(args []string) int {
 			return 1
 		}
 	default:
-		w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
+		var b strings.Builder
+		w := tabwriter.NewWriter(&b, 0, 4, 2, ' ', 0)
 		fmt.Fprintln(w, "ID\tPATH\tUSER\tCLIENT\tLOCKS\tMODE")
 		for _, r := range filtered {
 			fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%d\t%s\n", r.ID, r.Path, r.User, r.Client, r.Locks, r.Mode)
 		}
 		w.Flush()
-		fmt.Printf("\n%d open files\n", len(filtered))
+		fmt.Fprintf(&b, "\n%d %s\n", len(filtered), msg(*lang, "открытых файлов", "open files"))
+		if err := writeOut([]byte(b.String()), *out); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			return 1
+		}
 	}
 	return 0
 }
@@ -260,7 +275,7 @@ func cmdClose(args []string) int {
 		report := closeReport{Items: []closeItem{}}
 		printCloseReport(report, *asJSON, *lang)
 		if !*asJSON {
-			fmt.Println("nothing to close")
+			fmt.Println(msg(*lang, "нечего закрывать", "nothing to close"))
 		}
 		return 0
 	}
@@ -376,8 +391,8 @@ func cmdJournalExport(args []string) int {
 		return 1
 	}
 	if len(entries) == 0 {
-		fmt.Fprintln(os.Stderr, "no journal entries")
-		return 0
+		fmt.Fprintln(os.Stderr, msg(*lang, "записей в журнале нет", "no journal entries"))
+		entries = []journal.Entry{}
 	}
 
 	var data []byte

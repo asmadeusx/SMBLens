@@ -20,7 +20,7 @@
 - `-user SUBSTR` — фильтр по пользователю (подстрока, без учёта регистра)
 - `-locked` — только файлы с блокировками > 0
 - `-json` / `-csv` — машинный вывод (`list`); `-json` — отчёт (`close`)
-- `-out FILE` — писать в файл вместо stdout (`list -json/-csv`, `journal export`)
+- `-out FILE` — писать вывод в файл вместо stdout (`list`, `journal export`)
 - `-lang ru|en` — язык сообщений об ошибках (по умолчанию `ru`); JSON-статусы машинно-стабильны
 
 ## close — дополнительно
@@ -78,7 +78,7 @@ Run as Administrator (admin rights on the target SMB server required).
 - `-user SUBSTR` — user filter (substring, case-insensitive)
 - `-locked` — only files with locks > 0
 - `-json` / `-csv` — machine export (`list`); `-json` — report (`close`)
-- `-out FILE` — write to a file instead of stdout (`list -json/-csv`, `journal export`)
+- `-out FILE` — write output to a file instead of stdout (`list`, `journal export`)
 - `-lang ru|en` — error-message language (default `ru`); JSON statuses stay machine-stable
 
 ## close — extra
