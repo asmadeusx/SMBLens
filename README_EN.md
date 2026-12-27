@@ -1,5 +1,7 @@
 # SMBLens
 
+[Project page](https://asmadeusx.github.io/SMBLens/en.html)
+
 **SMB open files viewer and closer for Windows administrators.**
 
 A lightweight desktop tool to view and close open files on SMB file servers — a modern replacement for the classic "Open Files" MMC snap-in (`fsmgmt.msc`).
@@ -23,8 +25,9 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 ### Interface & distribution
 - **RU/EN and themes** — full localization with pluralization; light/dark theme with persistence
 - **Customizable table** — draggable column widths persisted; click-header sorting (asc/desc/reset) persisted; recent servers with last-server prefill
+- **Client column** — built from `NetSessionEnum` and matched by username; if a user has multiple sessions, all clients are shown
 - **Keyboard shortcuts** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; help on "?"
-- **Portable** — single exe, no installation required
+- **Portable** — archive with GUI and CLI, no installation required; journal and settings are created next to the exe
 
 ## Headless CLI (SMBLens-cli.exe)
 
@@ -36,7 +39,8 @@ SMBLens-cli.exe close -server FPR-HOST -yes [-user SUBSTR] [-path SUBSTR] [-lock
 SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE]
 ```
 
-- Exit codes: `0` success, `1` usage/runtime error, `2` some closes failed.
+- Exit codes: `0` success, `1` usage/runtime error, `2` some closes failed, `3` files processed but the journal record could not be written.
+- `-lang ru|en` (default `ru`) controls error-message language; JSON statuses stay machine-stable.
 - `close` refuses to run without `-yes` (script safety); journal record is identical to the GUI.
 - Keep `SMBLens-cli.exe` next to `SMBLens.exe` so both share one journal.
 
@@ -48,8 +52,10 @@ Every close operation is recorded:
   the journal travels with the program. While running, `-wal`/`-shm` sidecar files may appear
   next to it; they disappear on clean exit.
 - **Record** — timestamp (UTC), server, operator, reason, counters
-  (attempted / closed / failed / skipped) and per-file details: ID, path, user, locks, status, error.
-  Skipped (gone / stale) files are recorded too.
+  (attempted / closed / failed / skipped) and per-file details: ID, path, user, locks, status, error
+  and skip reason (`skip_reason`: `gone` / `stale` / `canceled`). Skipped files are shown in the result
+  dialog and recorded in the journal; `Attempted = Closed + Failed + Skipped`.
+- **Clear** — "Clear entire journal" is recorded as an audit event in `journal_events`.
 - **Viewer** — the "Journal" toolbar button: statistics, server filter,
   click an entry to expand per-file details.
 - **Export** — CSV (UTF-8 BOM, Excel-friendly) and JSON.
@@ -60,9 +66,9 @@ Every close operation is recorded:
 
 ## Requirements
 
-- **Windows 10/11** (amd64)
-- **Administrator privileges** — the tool requires elevation to call `NetFileEnum`/`NetFileClose` on remote servers
-- **Network access** to the target SMB server (ports 445/TCP, 135/TCP for RPC)
+- **Windows 10/11** (amd64); GUI requires **WebView2 Runtime** (usually present on Windows 10/11; on Windows Server/LTSC install Microsoft Edge WebView2 Evergreen Runtime)
+- **Administrator privileges** — GUI requests elevation via UAC; `NetFileEnum`/`NetFileClose` on remote servers require admin rights
+- **Network access** to the target SMB server: 445/TCP (SMB; legacy setups may also use 139/TCP). `NetFileEnum`/`NetFileClose`/`NetSessionEnum` use RPC over SMB named pipe; 135/TCP is normally not required
 - **Administrative rights on the target server** — the account running SMBLens must be a local admin on the file server
 
 ## Installation
@@ -70,33 +76,27 @@ Every close operation is recorded:
 ### From GitHub Release
 
 1. Go to Releases
-2. Download the `SMBLens-<version>.zip` (or `.7z`) archive — it contains `SMBLens.exe` (GUI) and `SMBLens-cli.exe` (CLI)
+2. Download the `SMBLens-<version>.zip` (or `.7z`) archive — it contains `SMBLens.exe` (GUI), `SMBLens-cli.exe` (CLI), `readme_cli.md`, READMEs and `LICENSE`
 3. Extract into one folder; run `SMBLens.exe` as Administrator
 
 ### From source
 
 #### Prerequisites
-- Go 1.26+
+- Go 1.26.12+
 - Node.js 20+
-- Wails CLI v2.17.2
+- Wails CLI v2.17.3
 
 ```powershell
 git clone https://github.com/asmadeusx/SMBLens.git
 cd SMBLens
-```
 
 # Install Wails CLI
-```powershell
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
-```
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
 
 # Build
-```powershell
 wails build
-```
 
 # Run
-```powershell
 .\build\bin\SMBLens.exe
 ```
 
@@ -139,4 +139,4 @@ Ctrl+J      Open the operation journal
 ```
 
 # License
-MIT
+[MIT](LICENSE)

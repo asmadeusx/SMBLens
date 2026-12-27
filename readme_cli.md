@@ -21,6 +21,7 @@
 - `-locked` — только файлы с блокировками > 0
 - `-json` / `-csv` — машинный вывод (`list`); `-json` — отчёт (`close`)
 - `-out FILE` — писать в файл вместо stdout (`list -json/-csv`, `journal export`)
+- `-lang ru|en` — язык сообщений об ошибках (по умолчанию `ru`); JSON-статусы машинно-стабильны
 
 ## close — дополнительно
 
@@ -39,6 +40,7 @@
 - `0` — успех (`close`: все попытки закрытия успешны)
 - `1` — ошибка использования/среды
 - `2` — `close`: часть попыток закрытия неуспешна
+- `3` — `close`: файлы обработаны, но запись в журнал не удалась
 
 ## Примеры
 
@@ -52,6 +54,7 @@ CSV — UTF-8 с BOM (корректно в Excel). Держите `SMBLens-cli.
 чтобы GUI и CLI писали в один журнал.
 Примечание: `list -json/-csv` выгружает ВСЕ строки, прошедшие фильтр (пагинации в CLI нет);
 `journal export` выгружает все записи журнала (или только выбранного сервера).
+В `close -json` у пропущенных элементов есть `reason`: `gone`, `stale` или `canceled`.
 
 # SMBLens-cli - quick reference EN
 
@@ -61,40 +64,41 @@ Run as Administrator (admin rights on the target SMB server required).
 
 ## Commands
 
-| Command | Назначение |
+| Command | Purpose |
 |---|---|
-| `list` | list opened files and folders (default) |
+| `list` | list open files (default) |
 | `close` | close filtered files (requires -yes) |
 | `journal export` | export journal |
 | `version` | show version |
 | `help` | full help text |
 
-## Common flags: 
+## Common flags
 
 - `-server NAME` — DNS/IP server (empty = local)
-- `-user SUBSTR` — user filter (substring)
-- `-locked` — only files with blocking > 0
+- `-user SUBSTR` — user filter (substring, case-insensitive)
+- `-locked` — only files with locks > 0
 - `-json` / `-csv` — machine export (`list`); `-json` — report (`close`)
-- `-out FILE` — write into filse except stdout (`list -json/-csv`, `journal export`)
+- `-out FILE` — write to a file instead of stdout (`list -json/-csv`, `journal export`)
+- `-lang ru|en` — error-message language (default `ru`); JSON statuses stay machine-stable
 
 ## close — extra
 
-- `-path SUBSTR` — path filter (substring)
-- `-reason "TEXT"` — The reason is recorded in the transaction log.
+- `-path SUBSTR` — path filter (substring, case-insensitive)
+- `-reason "TEXT"` — reason recorded in the operation journal
 - `-yes` — mandatory confirmation (script protection)
 
-
-## journal export: 
+## journal export
 
 - `-format csv|json` — format (default: `csv`)
-- `-server NAME` — Only the records of this server (empty = all)
+- `-server NAME` — only entries for this server (empty = all)
 - `-out FILE` — output file
 
-## Exit codes:
+## Exit codes
 
 - `0` — success (`close`: all closing attempts are successful)
 - `1` — usage/environment error
 - `2` — `close`: some closing attempts are unsuccessful
+- `3` — `close`: files processed, but the journal record could not be written
 
 ## Examples
 
@@ -107,3 +111,4 @@ SMBLens-cli.exe journal export -format json -server FPR-HOST -out journal.json
 CSV is UTF-8 with BOM. Keep the CLI next to the GUI to share one journal.
 Note: `list -json/-csv` exports ALL rows matching the filter (no pagination in CLI);
 `journal export` exports all journal entries (or only the selected server's).
+In `close -json`, skipped items include a `reason` field: `gone`, `stale` or `canceled`.

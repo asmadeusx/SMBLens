@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.13] - 2026-12-28
+
+### Changed
+- README (RU/EN): documented WebView2 Runtime (including Windows Server/LTSC), corrected SMB/RPC port requirements (445/TCP; legacy 139/TCP; 135/TCP normally not needed), updated Go 1.26.12+/Wails 2.17.3, archive contents with LICENSE/READMEs, removed stale "single exe" claim, fixed broken source-build Markdown fences, added landing links
+- Documented client-column semantics (sessions matched by username; all clients shown if a user has multiple sessions)
+- Documented CLI exit code `3`, `-lang ru|en`, skipped reasons in `close -json`, and journal `skip_reason` / clear audit event
+- Cleaned up CLI quick reference (RU/EN): fixed mixed-language header/typos, added `-lang` and skip reasons
+
 ## [1.1.12] - 2026-12-28
 
 ### Fixed

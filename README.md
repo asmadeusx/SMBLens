@@ -1,6 +1,6 @@
 # SMBLens
 
-[English version](README_EN.md)
+[English version](README_EN.md) · [Страница проекта](https://asmadeusx.github.io/SMBLens/)
 
 **Просмотрщик и закрыватель открытых файлов SMB для Windows-администраторов.**
 
@@ -25,8 +25,9 @@
 ### Интерфейс и распространение
 - **RU/EN и темы** — полная локализация с плюрализацией; светлая/тёмная тема с запоминанием
 - **Настраиваемая таблица** — ширина столбцов перетаскиванием с сохранением; сортировка кликом по заголовку (↑/↓/сброс) с сохранением; недавние серверы с автоподстановкой последнего
+- **Клиент в списке** — определяется по сессиям `NetSessionEnum` и сопоставляется по имени пользователя; если у пользователя несколько сессий, показываются все клиенты
 - **Горячие клавиши** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; справка по «?»
-- **Портативность** — один exe, установка не требуется
+- **Портативность** — архив с GUI и CLI, установка не требуется; журнал и настройки создаются рядом с exe
 
 ## Headless-CLI (SMBLens-cli.exe)
 
@@ -38,7 +39,8 @@ SMBLens-cli.exe close -server FPR-HOST -yes [-user SUBSTR] [-path SUBSTR] [-lock
 SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE]
 ```
 
-- Коды выхода: 0 — успех, 1 — ошибка использования/среды, 2 — часть закрытий неуспешна.
+- Коды выхода: 0 — успех, 1 — ошибка использования/среды, 2 — часть закрытий неуспешна, 3 — файлы обработаны, но запись в журнал не удалась.
+- `-lang ru|en` (по умолчанию `ru`) — язык сообщений об ошибках; JSON-статусы остаются машинно-стабильными.
 - close без -yes не выполняется (защита скриптов); запись в журнал идентична GUI.
 - Держите SMBLens-cli.exe рядом с SMBLens.exe, чтобы оба писали в один журнал.
 
@@ -51,7 +53,9 @@ SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE]
   `-wal`/`-shm` — они исчезают при корректном выходе.
 - **Состав записи** — дата/время (UTC), сервер, оператор, причина, счётчики
   (запрошено / закрыто / ошибок / пропущено) и пофайловые детали: ID, путь, пользователь,
-  блокировки, статус, ошибка. Пропущенные (исчезнувшие / устаревшие) файлы тоже попадают в журнал.
+  блокировки, статус, ошибка и причина пропуска (`skip_reason`: `gone` / `stale` / `canceled`).
+  Пропущенные файлы попадают в журнал и показываются в окне результата; `Attempted = Closed + Failed + Skipped`.
+- **Очистка** — действие «Очистить весь журнал» фиксируется в служебной таблице `journal_events`.
 - **Просмотр** — кнопка «Журнал» в тулбаре: статистика, фильтр по серверу,
   клик по операции раскрывает пофайловые детали.
 - **Экспорт** — CSV (UTF-8 BOM, корректно в Excel) и JSON.
@@ -62,9 +66,9 @@ SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE]
 
 ## Требования
 
-- **Windows 10/11** (amd64)
-- **Права администратора** — инструмент требует повышения привилегий для вызова `NetFileEnum`/`NetFileClose` на удалённых серверах
-- **Сетевой доступ** к целевому SMB-серверу (порты 445/TCP, 135/TCP для RPC)
+- **Windows 10/11** (amd64); для GUI нужен **WebView2 Runtime** (в Windows 10/11 обычно уже установлен; на Windows Server/LTSC установите Microsoft Edge WebView2 Evergreen Runtime)
+- **Права администратора** — GUI запрашивает повышение прав через UAC: `NetFileEnum`/`NetFileClose` на удалённых серверах требуют прав администратора
+- **Сетевой доступ** к целевому SMB-серверу: 445/TCP (SMB; для legacy-сценариев также 139/TCP). Вызовы `NetFileEnum`/`NetFileClose`/`NetSessionEnum` идут через RPC over SMB named pipe; 135/TCP обычно не требуется
 - **Права администратора на целевом сервере** — учётная запись, запускающая SMBLens, должна быть локальным администратором на файловом сервере
 
 ## Установка
@@ -72,33 +76,27 @@ SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE]
 ### Из GitHub Release
 
 1. Перейдите в Releases
-2. Скачайте архив `SMBLens-<версия>.zip` (или `.7z`) — внутри `SMBLens.exe` (GUI) и `SMBLens-cli.exe` (CLI)
+2. Скачайте архив `SMBLens-<версия>.zip` (или `.7z`) — внутри `SMBLens.exe` (GUI), `SMBLens-cli.exe` (CLI), `readme_cli.md`, README и `LICENSE`
 3. Распакуйте в одну папку; запустите `SMBLens.exe` от имени администратора
 
 ### Из исходного кода
 
 #### Требования
-- Go 1.26+
+- Go 1.26.12+
 - Node.js 20+
-- Wails CLI v2.17.2
+- Wails CLI v2.17.3
 
 ```powershell
 git clone https://github.com/asmadeusx/SMBLens.git
 cd SMBLens
-```
 
 # Установка Wails CLI
-```powershell
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
-```
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
 
 # Сборка
-```powershell
 wails build
-```
 
 # Запуск
-```powershell
 .\build\bin\SMBLens.exe
 ```
 
@@ -139,4 +137,4 @@ Ctrl+J          Открыть журнал операций
 ```
 
 # Лицензия
-MIT
+[MIT](LICENSE)
