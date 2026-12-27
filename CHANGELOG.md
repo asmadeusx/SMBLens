@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.16] - 2026-12-28
+
+### Changed
+- Landing SEO hygiene: corrected EN `hreflang` targets, added canonical URLs, `robots.txt` and `sitemap.xml`; cleaned `.nojekyll`
+- Repository metadata now includes description, homepage and topics; added `SECURITY.md` and bug/feature issue templates
+
 ## [1.1.15] - 2026-12-28
 
 ### Fixed

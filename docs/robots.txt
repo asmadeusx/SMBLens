@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://asmadeusx.github.io/SMBLens/sitemap.xml

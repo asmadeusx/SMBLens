@@ -1,2 +1,0 @@
-New-Item -ItemType Directory -Force docs | Out-Null
-New-Item -ItemType File -Force docs/.nojekyll | Out-Null
