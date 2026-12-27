@@ -361,20 +361,20 @@ func CSVLine(fields []string) string {
 func CSVBytes(entries []Entry) []byte {
 	var b strings.Builder
 	b.WriteString("\xEF\xBB\xBF")
-	b.WriteString(CSVLine([]string{"Timestamp", "Server", "Operator", "Reason", "Attempted", "Closed", "Failed", "Skipped", "ItemID", "ItemPath", "ItemUser", "ItemLocks", "ItemStatus", "ItemError"}))
+	b.WriteString(CSVLine([]string{"Timestamp", "Server", "Operator", "Reason", "Attempted", "Closed", "Failed", "Skipped", "ItemID", "ItemPath", "ItemUser", "ItemLocks", "ItemStatus", "ItemError", "ItemSkipReason"}))
 	for _, e := range entries {
 		base := []string{e.Timestamp, e.Server, e.Operator, e.Reason,
 			strconv.Itoa(e.Attempted), strconv.Itoa(e.Closed),
 			strconv.Itoa(e.Failed), strconv.Itoa(e.Skipped)}
 		if len(e.Items) == 0 {
-			b.WriteString(CSVLine(append(base, "", "", "", "", "", "")))
+			b.WriteString(CSVLine(append(base, "", "", "", "", "", "", "")))
 			continue
 		}
 		for _, item := range e.Items {
 			b.WriteString(CSVLine(append(base,
 				strconv.FormatUint(uint64(item.ID), 10),
 				item.Path, item.User,
-				strconv.Itoa(item.Locks), item.Status, item.Error)))
+				strconv.Itoa(item.Locks), item.Status, item.Error, item.SkipReason)))
 		}
 	}
 	return []byte(b.String())

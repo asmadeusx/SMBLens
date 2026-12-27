@@ -114,11 +114,14 @@ func enumRows(server, lang string) ([]fileRow, error) {
 	return rows, nil
 }
 
-func matchRow(r fileRow, userSub string, locked bool) bool {
+func matchRow(r fileRow, userSub, pathSub string, locked bool) bool {
 	if locked && r.Locks == 0 {
 		return false
 	}
 	if userSub != "" && !strings.Contains(strings.ToLower(r.User), strings.ToLower(userSub)) {
+		return false
+	}
+	if pathSub != "" && !strings.Contains(strings.ToLower(r.Path), strings.ToLower(pathSub)) {
 		return false
 	}
 	return true
@@ -160,7 +163,7 @@ func cmdList(args []string) int {
 	}
 	filtered := make([]fileRow, 0, len(rows))
 	for _, r := range rows {
-		if matchRow(r, *userSub, *locked) {
+		if matchRow(r, *userSub, "", *locked) {
 			filtered = append(filtered, r)
 		}
 	}
@@ -247,10 +250,7 @@ func cmdClose(args []string) int {
 	}
 	var keys []smb.FileKey
 	for _, r := range rows {
-		if !matchRow(r, *userSub, *locked) {
-			continue
-		}
-		if *pathSub != "" && !strings.Contains(strings.ToLower(r.Path), strings.ToLower(*pathSub)) {
+		if !matchRow(r, *userSub, *pathSub, *locked) {
 			continue
 		}
 		keys = append(keys, smb.FileKey{ID: r.ID, Path: r.Path, User: r.User})

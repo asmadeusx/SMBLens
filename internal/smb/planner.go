@@ -15,14 +15,36 @@ type PlanResult struct {
 	Stale []FileKey  // ID reused by different path/user
 }
 
+// backend abstracts the WinAPI calls so planning/execution can be unit-tested.
+type backend interface {
+	EnumOpenFiles(server string) ([]netapi.File, error)
+	CloseOpenFile(server string, fileID uint32) error
+}
+
+type netapiBackend struct{}
+
+func (netapiBackend) EnumOpenFiles(server string) ([]netapi.File, error) {
+	return netapi.EnumOpenFiles(server)
+}
+
+func (netapiBackend) CloseOpenFile(server string, fileID uint32) error {
+	return netapi.CloseOpenFile(server, fileID)
+}
+
+var defaultBackend backend = netapiBackend{}
+
 // BuildPlan revalidates selected keys against a fresh enumeration.
 // This is the critical safety step before CloseOpenFile.
 func BuildPlan(ctx context.Context, server string, selected []FileKey) (*PlanResult, error) {
-	if ctx.Err() != nil {
-		return nil, ctx.Err()
+	return buildPlan(ctx, defaultBackend, server, selected)
+}
+
+func buildPlan(ctx context.Context, api backend, server string, selected []FileKey) (*PlanResult, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 
-	fresh, err := netapi.EnumOpenFiles(server)
+	fresh, err := api.EnumOpenFiles(server)
 	if err != nil {
 		return nil, fmt.Errorf("BuildPlan: %w", err)
 	}
@@ -61,12 +83,16 @@ func BuildPlan(ctx context.Context, server string, selected []FileKey) (*PlanRes
 
 // ExecutePlan closes all Ready files sequentially; returns per-file results.
 func ExecutePlan(ctx context.Context, server string, plan *PlanResult) []ExecResult {
+	return executePlan(ctx, defaultBackend, server, plan)
+}
+
+func executePlan(ctx context.Context, api backend, server string, plan *PlanResult) []ExecResult {
 	results := make([]ExecResult, 0, len(plan.Ready))
 	for _, f := range plan.Ready {
 		if ctx.Err() != nil {
 			break
 		}
-		err := netapi.CloseOpenFile(server, f.Key.ID)
+		err := api.CloseOpenFile(server, f.Key.ID)
 		results = append(results, ExecResult{Key: f.Key, Err: err})
 	}
 	return results

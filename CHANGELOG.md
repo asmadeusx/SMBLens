@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.10] - 2026-12-28
+
+### Added
+- Unit tests for close planning/execution/journal invariants, updater version parsing/HTTP handling, journal roundtrip/pragmas/audit/migration/CSV/JSON, CLI filter matching, corrupted settings fallback, and Win32 error localization
+- CI gates: gofmt check, staticcheck, govulncheck; release workflow now runs `go vet` and `go test` before building
+
+### Changed
+- `smb` planner uses an injectable backend (netapi by default) so revalidation and cancellation are unit-testable without WinAPI
+- Updater request logic extracted to `latestFromURL` for httptest coverage
+- CI/release use Wails CLI `v2.17.3`, matching `go.mod`; CI gets read-only token permissions
+- Journal CSV export includes `ItemSkipReason`
+
 ## [1.1.9] - 2026-12-28
 
 ### Fixed

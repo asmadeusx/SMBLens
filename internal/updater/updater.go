@@ -35,7 +35,11 @@ type githubRelease struct {
 // Latest queries GitHub for the newest release and compares it to current.
 // Returns an error on any failure; the caller should hide the badge in that case.
 func Latest(current string) (Result, error) {
-	req, err := http.NewRequest("GET", releasesURL, nil)
+	return latestFromURL(current, releasesURL)
+}
+
+func latestFromURL(current, url string) (Result, error) {
+	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return Result{}, err
 	}

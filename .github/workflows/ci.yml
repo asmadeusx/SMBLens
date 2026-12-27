@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
@@ -19,14 +21,26 @@ jobs:
       - name: Frontend install
         working-directory: frontend
         run: npm ci
+      - name: Format check
+        shell: pwsh
+        run: |
+          $files = gofmt -l .
+          if ($files) {
+            Write-Host "Unformatted Go files:`n$files"
+            exit 1
+          }
       - name: Vet
         run: go vet ./...
       - name: Test
         run: go test ./...
+      - name: Staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - name: Govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - name: Build CLI
         run: go build -o build/bin/SMBLens-cli.exe ./cmd/cli
       - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
       - name: Build (generates bindings + compiles frontend)
         run: |
           $ver = (Select-String -Path internal/version/version.go -Pattern 'Version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
