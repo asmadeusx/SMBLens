@@ -607,7 +607,7 @@ function renderScopeChips() {
 serverInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') loadFiles()
 })
-refreshBtn.addEventListener('click', loadFiles)
+refreshBtn.addEventListener('click', () => loadFiles())
 autoToggle.addEventListener('change', e => setAutoRefresh((e.target as HTMLInputElement).checked))
 autoSelect.addEventListener('change', e => {
   autoInterval = parseInt((e.target as HTMLSelectElement).value)
