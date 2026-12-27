@@ -984,7 +984,10 @@ async function loadJournalEntries(server: string, overlay: HTMLElement) {
     const filterEl = overlay.querySelector<HTMLSelectElement>('#journalServerFilter')!
     const currentVal = filterEl.value
     filterEl.innerHTML = `<option value="">${t('journal_all_servers')}</option>` +
-      Array.from(journalServers).sort().map(s => `<option value="${s}" ${s === currentVal ? 'selected' : ''}>${s}</option>`).join('')
+      Array.from(journalServers).sort().map(s => {
+        const safe = escapeHtml(s)
+        return `<option value="${safe}" ${s === currentVal ? 'selected' : ''}>${safe}</option>`
+      }).join('')
 
     renderJournalList(overlay)
   } catch (err) {
@@ -1028,7 +1031,7 @@ function renderJournalList(overlay: HTMLElement) {
     }).join('')
 
     return `
-      <div class="journal-entry" data-id="${e.ts}">
+      <div class="journal-entry" data-id="${escapeHtml(String(e.ts ?? ''))}">
         <div class="journal-entry-header">
           <span class="journal-entry-time">${time}</span>
           <span class="journal-entry-server">${highlightText(e.server, journalTokens)}</span>

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.6] - 2026-12-28
+
+### Security
+- Escaped server names and timestamps before rendering them in the operation journal modal (prevents stored XSS through journal data)
+
 ## [1.1.5] - 2026-12-28
 
 ### Fixed
