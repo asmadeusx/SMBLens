@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.12] - 2026-12-28
+
+### Fixed
+- Windows version resource uses a real `0409` language table (`build/windows/info.json`) with FileVersion/ProductVersion/InternalName/OriginalFilename, so Explorer and PowerShell show the executable metadata
+
 ## [1.1.11] - 2026-12-28
 
 ### Added
