@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"os"
 	"smblens/internal/journal"
 
 	"github.com/wailsapp/wails/v2"
@@ -31,5 +32,6 @@ func main() {
 	})
 	if err != nil {
 		println("Error:", err.Error())
+		os.Exit(1)
 	}
 }

@@ -11,14 +11,31 @@
   function currentTheme() { return root.getAttribute('data-theme') || 'dark'; }
   function paintToggle() { toggle.innerHTML = currentTheme() === 'light' ? MOON : SUN; }
 
-  var saved = localStorage.getItem('smblens.site.theme');
-  if (saved) root.setAttribute('data-theme', saved);
+  var saved = null;
+  try { saved = localStorage.getItem('smblens.site.theme'); } catch (e) {}
+  if (saved === 'light' || saved === 'dark') {
+    root.setAttribute('data-theme', saved);
+  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+    root.setAttribute('data-theme', 'light');
+  }
   paintToggle();
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: light)');
+    var syncSystem = function (e) {
+      var current = null;
+      try { current = localStorage.getItem('smblens.site.theme'); } catch (err) {}
+      if (current === 'light' || current === 'dark') return;
+      root.setAttribute('data-theme', e.matches ? 'light' : 'dark');
+      paintToggle();
+    };
+    if (mq.addEventListener) mq.addEventListener('change', syncSystem);
+    else if (mq.addListener) mq.addListener(syncSystem);
+  }
 
   toggle.addEventListener('click', function () {
     var next = currentTheme() === 'light' ? 'dark' : 'light';
     root.setAttribute('data-theme', next);
-    localStorage.setItem('smblens.site.theme', next);
+    try { localStorage.setItem('smblens.site.theme', next); } catch (e) {}
     paintToggle();
   });
 

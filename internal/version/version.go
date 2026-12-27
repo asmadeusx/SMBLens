@@ -2,4 +2,4 @@ package version
 
 // Version is the application version.
 // Overridden at build time via -ldflags "-X smblens/internal/version.Version=<tag>"
-const Version = "1.1.17"
+const Version = "1.1.18"

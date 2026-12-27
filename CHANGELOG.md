@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.18] - 2026-12-28
+
+### Fixed
+- Default light/dark theme follows the Windows `prefers-color-scheme` setting when the user has not saved an explicit choice (GUI and landing page)
+- Fatal `wails.Run` errors now exit with code 1 instead of 0
+- Windows manifest uses PerMonitorV2 DPI awareness (`dpiAware=true/pm` + `dpiAwareness=PerMonitorV2`)
+
 ## [1.1.17] - 2026-12-28
 
 ### Fixed
