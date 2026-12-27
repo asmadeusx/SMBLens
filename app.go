@@ -71,12 +71,21 @@ type CloseResult struct {
 	Status  string `json:"status"` // "closed" | "failed"
 }
 
+// SkippedFile describes a selected file that was not closed, with the reason.
+type SkippedFile struct {
+	ID     uint32 `json:"id"`
+	Path   string `json:"path"`
+	User   string `json:"user"`
+	Reason string `json:"reason"` // "gone" | "stale" | "canceled"
+}
+
 // CloseReport represents the overall result of a close operation
 type CloseReport struct {
 	Closed       int           `json:"closed"`
 	Failed       int           `json:"failed"`
 	Skipped      int           `json:"skipped"`
 	Results      []CloseResult `json:"results"`
+	SkippedFiles []SkippedFile `json:"skipped_files"`
 	JournalError string        `json:"journal_error,omitempty"`
 }
 
@@ -114,7 +123,7 @@ func (a *App) ListFiles(server string) ([]FileRow, error) {
 
 // CloseFiles closes selected files with revalidation and logs to journal
 func (a *App) CloseFiles(server string, keys []FileKeyJSON, reason string) (CloseReport, error) {
-	report := CloseReport{Results: []CloseResult{}}
+	report := CloseReport{Results: []CloseResult{}, SkippedFiles: []SkippedFile{}}
 
 	smbKeys := make([]smb.FileKey, len(keys))
 	for i, k := range keys {
@@ -151,10 +160,16 @@ func (a *App) CloseFiles(server string, keys []FileKeyJSON, reason string) (Clos
 		report.Results = append(report.Results, cr)
 	}
 
-	report.Skipped = len(plan.Gone) + len(plan.Stale)
-
 	// Write to journal: closed/failed results + skipped items for a full audit trail
 	journalEntry := smb.BuildJournalEntry(server, journal.CurrentOperator(), reason, len(keys), plan, results)
+	report.Skipped = journalEntry.Skipped
+	for _, item := range journalEntry.Items {
+		if item.Status == "skipped" {
+			report.SkippedFiles = append(report.SkippedFiles, SkippedFile{
+				ID: item.ID, Path: item.Path, User: item.User, Reason: item.SkipReason,
+			})
+		}
+	}
 
 	if err := journal.Append(journalEntry); err != nil {
 		report.JournalError = err.Error() // visible in the result modal

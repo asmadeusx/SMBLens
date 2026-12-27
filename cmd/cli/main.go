@@ -16,6 +16,7 @@ import (
 	"smblens/internal/journal"
 	"smblens/internal/netapi"
 	"smblens/internal/smb"
+	"smblens/internal/store"
 	"smblens/internal/version"
 )
 
@@ -43,6 +44,7 @@ Exit codes:
   0  success (close: all attempted closes succeeded)
   1  usage or runtime error
   2  close: one or more close attempts failed
+  3  close: files were processed but the journal record could not be written
 
 Notes:
   - close writes the same audit journal as the GUI (next to the exe);
@@ -206,6 +208,7 @@ type closeItem struct {
 	User   string `json:"user"`
 	Status string `json:"status"`
 	Error  string `json:"error,omitempty"`
+	Reason string `json:"reason,omitempty"`
 }
 
 type closeReport struct {
@@ -253,8 +256,8 @@ func cmdClose(args []string) int {
 		keys = append(keys, smb.FileKey{ID: r.ID, Path: r.Path, User: r.User})
 	}
 
-	report := closeReport{Items: []closeItem{}}
 	if len(keys) == 0 {
+		report := closeReport{Items: []closeItem{}}
 		printCloseReport(report, *asJSON, *lang)
 		if !*asJSON {
 			fmt.Println("nothing to close")
@@ -269,34 +272,35 @@ func cmdClose(args []string) int {
 		return 1
 	}
 	results := smb.ExecutePlan(ctx, *server, plan)
+	entry := smb.BuildJournalEntry(*server, journal.CurrentOperator(), *reason, len(keys), plan, results)
 
-	for _, r := range results {
-		it := closeItem{ID: r.Key.ID, Path: r.Key.Path, User: r.Key.User}
-		if r.Err == nil {
-			it.Status = "closed"
+	// Report and audit share the same entry shape (GUI/CLI parity).
+	report := closeReport{Items: make([]closeItem, 0, len(entry.Items))}
+	for _, it := range entry.Items {
+		ci := closeItem{ID: it.ID, Path: it.Path, User: it.User, Status: it.Status, Error: it.Error, Reason: it.SkipReason}
+		switch it.Status {
+		case "closed":
 			report.Closed++
-		} else {
-			it.Status = "failed"
+		case "failed":
 			report.Failed++
-			it.Error = r.Err.Error()
+		case "skipped":
+			report.Skipped++
 		}
-		report.Items = append(report.Items, it)
-	}
-	report.Skipped = len(plan.Gone) + len(plan.Stale)
-	for _, k := range plan.Gone {
-		report.Items = append(report.Items, closeItem{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
-	}
-	for _, k := range plan.Stale {
-		report.Items = append(report.Items, closeItem{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
+		report.Items = append(report.Items, ci)
 	}
 
-	// Audit parity with GUI: same journal file, same entry shape.
+	journalOK := true
 	if err := journal.InitDB(); err != nil {
 		fmt.Fprintln(os.Stderr, "warning: journal unavailable:", err)
+		journalOK = false
 	} else {
-		entry := smb.BuildJournalEntry(*server, journal.CurrentOperator(), *reason, len(keys), plan, results)
+		store.Init()
+		if _, err := journal.Purge(store.Load().RetentionDays); err != nil {
+			fmt.Fprintln(os.Stderr, "warning: journal purge failed:", err)
+		}
 		if err := journal.Append(entry); err != nil {
 			fmt.Fprintln(os.Stderr, "warning: journal append failed:", err)
+			journalOK = false
 		}
 		journal.Close()
 	}
@@ -304,6 +308,9 @@ func cmdClose(args []string) int {
 	printCloseReport(report, *asJSON, *lang)
 	if report.Failed > 0 {
 		return 2
+	}
+	if !journalOK {
+		return 3
 	}
 	return 0
 }
@@ -325,6 +332,9 @@ func printCloseReport(r closeReport, asJSON bool, lang string) {
 			mark = "✓"
 		}
 		line := fmt.Sprintf("%s %s (%s)", mark, it.Path, it.User)
+		if it.Reason != "" {
+			line += " [" + it.Reason + "]"
+		}
 		if it.Error != "" {
 			line += " — " + netapi.LocalizeMessage(it.Error, lang)
 		}
@@ -355,6 +365,10 @@ func cmdJournalExport(args []string) int {
 		return 1
 	}
 	defer journal.Close()
+	store.Init()
+	if _, err := journal.Purge(store.Load().RetentionDays); err != nil {
+		fmt.Fprintln(os.Stderr, "warning: journal purge failed:", err)
+	}
 
 	entries, err := journal.ReadEntriesByServer(*server, 0)
 	if err != nil {

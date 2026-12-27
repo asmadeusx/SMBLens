@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.9] - 2026-12-28
+
+### Fixed
+- Journal SQLite opens with `busy_timeout=5000` and explicit `synchronous=FULL`, so GUI and CLI can safely share the journal; added a timestamp index
+- CLI `close` and `journal export` now apply the configured journal retention before writing/reading
+- CLI `close` returns exit code `3` when files were processed but the journal record could not be written
+- GUI close results now list skipped files with reasons (`gone` / `stale` / `canceled`); journal items carry `skip_reason` and canceled operations keep `Attempted = Closed + Failed + Skipped`
+- CLI close report is built from the same journal entry as the audit record, keeping GUI and CLI output consistent
+- Clearing the journal records a persistent audit event in `journal_events`
+
 ## [1.1.8] - 2026-12-28
 
 ### Fixed

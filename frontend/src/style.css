@@ -792,6 +792,7 @@ mark {
   border-bottom: none;
 }
 
+.modal-result.skipped { background: rgba(245, 158, 11, 0.08); }
 .modal-result.ok {
   background: rgba(52, 211, 153, 0.08);
 }
@@ -806,6 +807,7 @@ mark {
   text-align: center;
 }
 
+.modal-result.skipped .modal-result-icon { color: var(--warn); }
 .modal-result.ok .modal-result-icon {
   color: var(--ok);
 }

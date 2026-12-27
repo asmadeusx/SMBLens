@@ -30,12 +30,13 @@ type Entry struct {
 
 // Item represents a single file close attempt
 type Item struct {
-	ID     uint32 `json:"id"`
-	Path   string `json:"path"`
-	User   string `json:"user"`
-	Locks  int    `json:"locks"`
-	Status string `json:"status"` // "closed" | "failed" | "skipped"
-	Error  string `json:"error,omitempty"`
+	ID         uint32 `json:"id"`
+	Path       string `json:"path"`
+	User       string `json:"user"`
+	Locks      int    `json:"locks"`
+	Status     string `json:"status"` // "closed" | "failed" | "skipped"
+	Error      string `json:"error,omitempty"`
+	SkipReason string `json:"skip_reason,omitempty"` // "gone" | "stale" | "canceled"
 }
 
 // Stats represents journal statistics
@@ -65,6 +66,14 @@ CREATE TABLE IF NOT EXISTS journal_entries (
 	items     TEXT    NOT NULL DEFAULT '[]'
 );
 CREATE INDEX IF NOT EXISTS idx_journal_server ON journal_entries(server);
+CREATE INDEX IF NOT EXISTS idx_journal_ts ON journal_entries(ts);
+CREATE TABLE IF NOT EXISTS journal_events (
+	id      INTEGER PRIMARY KEY AUTOINCREMENT,
+	ts      TEXT NOT NULL,
+	operator TEXT NOT NULL,
+	event   TEXT NOT NULL,
+	details TEXT NOT NULL DEFAULT ''
+);
 `
 
 // Purge deletes entries older than the given number of days.
@@ -87,15 +96,29 @@ func Purge(days int) (int64, error) {
 }
 
 // Clear removes all journal entries; returns the deleted count.
+// The clear action itself is recorded in journal_events (never wiped by Clear).
 func Clear() (int64, error) {
 	if db == nil {
 		return 0, fmt.Errorf("journal: not initialized")
 	}
-	res, err := db.Exec(`DELETE FROM journal_entries`)
+	tx, err := db.Begin()
+	if err != nil {
+		return 0, fmt.Errorf("journal: clear: %w", err)
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`DELETE FROM journal_entries`)
 	if err != nil {
 		return 0, fmt.Errorf("journal: clear: %w", err)
 	}
 	n, _ := res.RowsAffected()
+	if _, err := tx.Exec(
+		`INSERT INTO journal_events (ts, operator, event, details) VALUES (?, ?, 'cleared', ?)`,
+		time.Now().UTC().Format(time.RFC3339), CurrentOperator(), fmt.Sprintf("deleted=%d", n)); err != nil {
+		return 0, fmt.Errorf("journal: clear audit: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("journal: clear: %w", err)
+	}
 	return n, nil
 }
 
@@ -138,9 +161,18 @@ func openAt(dir string) error {
 	if err != nil {
 		return err
 	}
-	// Single connection: no SQLITE_BUSY contention for a desktop app.
+	// Single connection per process; CLI and GUI may still share the file,
+	// so wait for locks instead of failing immediately.
 	d.SetMaxOpenConns(1)
+	if _, err := d.Exec(`PRAGMA busy_timeout=5000;`); err != nil {
+		d.Close()
+		return err
+	}
 	if _, err := d.Exec(`PRAGMA journal_mode=WAL;`); err != nil {
+		d.Close()
+		return err
+	}
+	if _, err := d.Exec(`PRAGMA synchronous=FULL;`); err != nil {
 		d.Close()
 		return err
 	}

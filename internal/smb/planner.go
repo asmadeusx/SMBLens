@@ -85,9 +85,11 @@ func BuildJournalEntry(server, operator, reason string, attempted int, plan *Pla
 	for _, f := range plan.Ready {
 		locksByID[f.Key.ID] = int(f.Locks)
 	}
-	var closed, failed int
-	items := make([]journal.Item, 0, len(results)+len(plan.Gone)+len(plan.Stale))
+	var closed, failed, skipped int
+	items := make([]journal.Item, 0, len(plan.Ready)+len(plan.Gone)+len(plan.Stale))
+	executed := make(map[uint32]bool, len(results))
 	for _, r := range results {
+		executed[r.Key.ID] = true
 		it := journal.Item{ID: r.Key.ID, Path: r.Key.Path, User: r.Key.User, Locks: locksByID[r.Key.ID]}
 		if r.Err == nil {
 			it.Status = "closed"
@@ -99,15 +101,33 @@ func BuildJournalEntry(server, operator, reason string, attempted int, plan *Pla
 		}
 		items = append(items, it)
 	}
+	// Ready files not reached because the context was canceled are recorded
+	// as skipped so Attempted always equals Closed+Failed+Skipped.
+	for _, f := range plan.Ready {
+		if executed[f.Key.ID] {
+			continue
+		}
+		skipped++
+		items = append(items, journal.Item{
+			ID: f.Key.ID, Path: f.Key.Path, User: f.Key.User, Locks: int(f.Locks),
+			Status: "skipped", SkipReason: "canceled",
+		})
+	}
 	for _, k := range plan.Gone {
-		items = append(items, journal.Item{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
+		skipped++
+		items = append(items, journal.Item{
+			ID: k.ID, Path: k.Path, User: k.User, Status: "skipped", SkipReason: "gone",
+		})
 	}
 	for _, k := range plan.Stale {
-		items = append(items, journal.Item{ID: k.ID, Path: k.Path, User: k.User, Status: "skipped"})
+		skipped++
+		items = append(items, journal.Item{
+			ID: k.ID, Path: k.Path, User: k.User, Status: "skipped", SkipReason: "stale",
+		})
 	}
 	return journal.Entry{
 		Server: server, Operator: operator, Reason: reason, Attempted: attempted,
-		Closed: closed, Failed: failed, Skipped: len(plan.Gone) + len(plan.Stale),
+		Closed: closed, Failed: failed, Skipped: skipped,
 		Items: items,
 	}
 }

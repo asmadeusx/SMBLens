@@ -21,11 +21,19 @@ interface CloseResult {
   status: string
 }
 
+interface SkippedFile {
+  id: number
+  path: string
+  user: string
+  reason: string
+}
+
 interface CloseReport {
   closed: number
   failed: number
   skipped: number
   results: CloseResult[]
+  skipped_files?: SkippedFile[]
   journal_error?: string
 }
 
@@ -338,6 +346,12 @@ function showConfirmModal(files: FileRow[], userCount: number, totalLocks: numbe
   })
 }
 
+function skipLabel(reason: string): string {
+  const key = 'skip_' + reason
+  const label = t(key)
+  return label === key ? reason : label
+}
+
 function showResultModal(report: CloseReport) {
   const overlay = document.createElement('div')
   overlay.className = 'modal-overlay'
@@ -359,6 +373,16 @@ function showResultModal(report: CloseReport) {
                 <span class="modal-result-path" title="${escapeHtml(r.path)}">${escapeHtml(r.path)}</span>
                 <span class="modal-result-user">${escapeHtml(r.user)}</span>
                 ${r.error ? `<span class="modal-result-error">${escapeHtml(formatError(r.error))}</span>` : ''}
+              </div>`).join('')}
+          </div>` : ''}
+        ${(report.skipped_files?.length ?? 0) > 0 ? `
+          <div class="modal-result-list modal-skipped-list">
+            ${(report.skipped_files ?? []).map(s => `
+              <div class="modal-result skipped">
+                <span class="modal-result-icon">⊘</span>
+                <span class="modal-result-path" title="${escapeHtml(s.path)}">${escapeHtml(s.path)}</span>
+                <span class="modal-result-user">${escapeHtml(s.user)}</span>
+                <span class="modal-result-error">${escapeHtml(skipLabel(s.reason))}</span>
               </div>`).join('')}
           </div>` : ''}
       </div>
