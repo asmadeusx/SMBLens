@@ -17,16 +17,17 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 - **Bulk close** — confirmation with stats (files/users/locks) and reason for audit; Ctrl+click a row toggles its checkbox, Shift+click selects the range from the last clicked row
 
 ### Operation journal
-- **SQLite storage next to the exe** — the journal travels with the app
+- **SQLite storage next to the exe** — the journal travels with the app (fallback: `%LOCALAPPDATA%\SMBLens`)
 - **In-app viewer (Ctrl+J)** — stats, server filter, multi-token search, expandable per-file details
 - **Retention management** — 7/30/90 days or "do not clean"; "Clear entire journal" button
-- **Journal and file-list export** — CSV (UTF-8 BOM, Excel) and JSON
+- **Journal and file-list export** — CSV (UTF-8 BOM, Excel; journal CSV includes `ItemSkipReason`) and JSON
 
 ### Interface & distribution
-- **RU/EN and themes** — full localization with pluralization; light/dark theme with persistence
-- **Customizable table** — draggable column widths persisted; click-header sorting (asc/desc/reset) persisted; recent servers with last-server prefill
+- **RU/EN and themes** — full localization with pluralization; glass-glow dark/light theme; Windows system theme by default, explicit choice persists
+- **Customizable table** — draggable column widths persisted; click-header sorting (asc/desc/reset, also keyboard accessible) persisted; recent servers with last-server prefill
 - **Client column** — built from `NetSessionEnum` and matched by username; if a user has multiple sessions, all clients are shown
-- **Keyboard shortcuts** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; help on "?"
+- **Keyboard shortcuts** — F5, Ctrl+F, Ctrl+J, Delete, Ctrl+A, Esc, ?; layout-independent (Ctrl uses physical keys); help on "?"
+- **Update check** — queries GitHub on startup (result cached for 12 hours, prerelease tags are not offered); "Update available" badge opens the release page
 - **Portable** — archive with GUI and CLI, no installation required; journal and settings are created next to the exe (fallback: `%LOCALAPPDATA%\SMBLens`)
 
 ## Headless CLI (SMBLens-cli.exe)
@@ -34,23 +35,24 @@ A lightweight desktop tool to view and close open files on SMB file servers — 
 Console companion for scripts and nightly backups (ships in the same archive as the GUI):
 
 ```powershell
-SMBLens-cli.exe list -server FPR-HOST [-user SUBSTR] [-locked] [-json|-csv]
-SMBLens-cli.exe close -server FPR-HOST -yes [-user SUBSTR] [-path SUBSTR] [-locked] [-reason "TEXT"] [-json]
-SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE]
+SMBLens-cli.exe list -server FPR-HOST [-user SUBSTR] [-locked] [-json|-csv] [-out FILE] [-lang ru|en]
+SMBLens-cli.exe close -server FPR-HOST -yes [-user SUBSTR] [-path SUBSTR] [-locked] [-reason "TEXT"] [-json] [-lang ru|en]
+SMBLens-cli.exe journal export -format csv|json [-server NAME] [-out FILE] [-lang ru|en]
 ```
 
 - Exit codes: `0` success, `1` usage/runtime error, `2` some closes failed, `3` files processed but the journal record could not be written.
-- `-lang ru|en` (default `ru`) controls error-message language; JSON statuses stay machine-stable.
-- `close` refuses to run without `-yes` (script safety); journal record is identical to the GUI.
+- `-lang ru|en` (default `ru`) controls error/summary language; JSON statuses stay machine-stable.
+- `-out FILE` works for all `list` formats and `journal export`; an empty `journal export` still emits valid empty JSON `[]` or CSV header (warning goes to stderr).
+- `close` refuses to run without `-yes` (script safety); journal record is identical to the GUI; `close -json` includes a `reason` for skipped items (`gone`/`stale`/`canceled`).
 - Keep `SMBLens-cli.exe` next to `SMBLens.exe` so both share one journal.
 
 ## Operation journal
 
 Every close operation is recorded:
 
-- **Storage** — SQLite database `smblens_journal.db` in the same folder as `SMBLens.exe`:
-  the journal travels with the program. While running, `-wal`/`-shm` sidecar files may appear
-  next to it; they disappear on clean exit.
+- **Storage** — SQLite database `smblens_journal.db` in the same folder as `SMBLens.exe`
+  (fallback: `%LOCALAPPDATA%\SMBLens`): the journal travels with the program. While running,
+  `-wal`/`-shm` sidecar files may appear next to it; they disappear on clean exit.
 - **Record** — timestamp (UTC), server, operator, reason, counters
   (attempted / closed / failed / skipped) and per-file details: ID, path, user, locks, status, error
   and skip reason (`skip_reason`: `gone` / `stale` / `canceled`). Skipped files are shown in the result
@@ -58,8 +60,8 @@ Every close operation is recorded:
 - **Clear** — "Clear entire journal" is recorded as an audit event in `journal_events`.
 - **Viewer** — the "Journal" toolbar button: statistics, server filter,
   click an entry to expand per-file details.
-- **Export** — CSV (UTF-8 BOM, Excel-friendly) and JSON.
-- **Auto-purge** — on startup, entries older than the retention period (7/30/90 days or "do not clean"; default 30) are deleted.
+- **Export** — CSV (UTF-8 BOM, Excel-friendly; includes `ItemSkipReason`) and JSON.
+- **Auto-purge** — on GUI startup and during CLI `close`/`journal export`, entries older than the retention period (7/30/90 days or "do not clean"; default 30) are deleted.
 - **Migration** — on first run, legacy `%LOCALAPPDATA%\SMBLens\journal.jsonl` entries are imported
   automatically; the source file is kept as `journal.jsonl.migrated`.
 - A journal write error never aborts file closing and is shown in the result dialog.
@@ -100,6 +102,10 @@ wails build
 .\build\bin\SMBLens.exe
 ```
 
+### Checks
+
+CI (`.github/workflows/ci.yml`) runs `gofmt -l`, `go vet`, `go test`, `staticcheck`, `govulncheck` and builds GUI/CLI; the release workflow additionally runs `go vet` and `go test` before building the release.
+
 # Usage
 
 1. Launch SMBLens.exe as Administrator
@@ -109,8 +115,8 @@ wails build
 5. To close files:
     - Select one or more files (checkboxes or Ctrl+A)
     - Click Close selected or press Delete
-    - Confirm in the modal (optionally add a reason)
-    - Review the result (closed/failed/skipped)
+    - Confirm in the modal (optionally add a reason; Enter in the reason field also confirms)
+    - Review the result (closed/failed/skipped; skipped entries are shown with a reason)
 
 # Search
 
@@ -133,6 +139,8 @@ F5          Refresh file list
 Ctrl+F      Focus search field
 Delete      Close selected files
 Ctrl+A      Select all filtered files
+Ctrl+Click  Toggle row checkbox
+Shift+Click Select range from the last clicked row
 Esc         Close modal / clear search
 ?           Show keyboard shortcuts help
 Ctrl+J      Open the operation journal

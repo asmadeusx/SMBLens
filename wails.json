@@ -12,7 +12,7 @@
   "info": {
     "companyName": "SMBLens",
     "productName": "SMBLens",
-    "productVersion": "1.2.0",
+    "productVersion": "1.2.1",
     "copyright": "Copyright (c) 2026 asmadeusx",
     "comments": "View and close open SMB files on Windows"
   }

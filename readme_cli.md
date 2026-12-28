@@ -53,7 +53,8 @@ SMBLens-cli.exe journal export -format json -server FPR-HOST -out journal.json
 CSV — UTF-8 с BOM (корректно в Excel). Держите `SMBLens-cli.exe` рядом с `SMBLens.exe`,
 чтобы GUI и CLI писали в один журнал.
 Примечание: `list -json/-csv` выгружает ВСЕ строки, прошедшие фильтр (пагинации в CLI нет);
-`journal export` выгружает все записи журнала (или только выбранного сервера).
+`journal export` выгружает все записи журнала (или только выбранного сервера) и применяет retention.
+Если журнал пуст, `journal export -format json` печатает `[]`, а `csv` — только заголовок (предупреждение в stderr).
 В `close -json` у пропущенных элементов есть `reason`: `gone`, `stale` или `canceled`.
 
 # SMBLens-cli - quick reference EN
@@ -110,5 +111,6 @@ SMBLens-cli.exe journal export -format json -server FPR-HOST -out journal.json
 
 CSV is UTF-8 with BOM. Keep the CLI next to the GUI to share one journal.
 Note: `list -json/-csv` exports ALL rows matching the filter (no pagination in CLI);
-`journal export` exports all journal entries (or only the selected server's).
+`journal export` exports all journal entries (or only the selected server's) and applies retention.
+An empty journal produces `[]` with `-format json` and a header-only CSV with `-format csv` (warning on stderr).
 In `close -json`, skipped items include a `reason` field: `gone`, `stale` or `canceled`.

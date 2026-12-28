@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-28
+
+### Changed
+- README (RU/EN) and CLI quick reference refreshed for 1.1.x–1.2.0: system theme default, update-check cache and prerelease rule, journal fallback and CLI retention, CSV `ItemSkipReason`, empty journal export, CLI `-out`/`-lang`/exit code 3, modal Enter and layout-independent shortcuts, CI checks
+- Landing page copy checked against actual behavior: CLI exit code 3 meaning clarified, brand icon dimensions declared; local links/assets/anchors, meta tags, RU/EN parity and live Pages resources verified
+
 ## [1.2.0] - 2026-12-28
 
 ### Added
